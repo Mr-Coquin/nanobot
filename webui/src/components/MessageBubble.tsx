@@ -16,7 +16,11 @@ import {
   CircleAlert,
   EditIcon,
   ForkArrow,
+  PauseCircle,
+  PlayCircle,
   Quote,
+  SpeakerIcon,
+  StopIcon,
   Wrench,
 } from "@/icons";
 import { useTranslation } from "react-i18next";
@@ -37,6 +41,7 @@ import { PendingEdgeOverlay, usePendingEdgeState, type PendingEdgeState } from "
 import { SlashCommandText } from "@/components/SlashCommandText";
 import { DiffViewportContext } from "@/components/thread/activity/DiffViewportContext";
 import { ReasoningRow } from "@/components/thread/activity/ReasoningRow";
+import { useSpeechPlayback } from "@/components/thread/speech-playback-context";
 import { StreamingLabelSheen } from "@/components/ui/streaming-label-sheen";
 import { ThreadDivider } from "@/components/thread/ThreadDivider";
 import { ContextCompactionNotice } from "@/components/thread/ContextCompactionNotice";
@@ -99,6 +104,78 @@ export function MessageCopyButton({ message, className }: { message: UIMessage; 
   </button></HoverHint>;
 }
 
+export function MessageSpeakButton({
+  message,
+  className,
+  sheet = false,
+}: { message: UIMessage; className?: string; sheet?: boolean }) {
+  const { t } = useTranslation();
+  const speech = useSpeechPlayback();
+  if (!speech?.available) return null;
+  if (message.role !== "assistant" || message.isStreaming || message.kind || !message.content.trim()) return null;
+  const status = speech.activeId === message.id ? speech.status : "idle";
+  const label = status === "loading" ? t("message.readAloudLoading")
+    : status === "playing" ? t("message.readAloudPause")
+    : status === "paused" ? t("message.readAloudResume")
+    : status === "blocked" ? t("message.readAloudBlocked")
+    : t("message.readAloud");
+  const run = status === "playing" ? speech.pause
+    : status === "paused" || status === "blocked" ? speech.resume
+    : () => speech.speak(message);
+  const icon = status === "loading" ? <LoadingRing className="h-3.5 w-3.5" />
+    : status === "playing" ? <PauseCircle className="h-3.5 w-3.5" />
+    : status === "paused" ? <PlayCircle className="h-3.5 w-3.5" />
+    : <SpeakerIcon className="h-3.5 w-3.5" />;
+  const actionClassName = cn(
+    "icon-action relative inline-flex h-[var(--message-block-control-size)] w-[var(--message-block-action-width)] items-center justify-center rounded-control",
+    "text-muted-foreground transition-[color,transform] duration-150 hover:text-foreground motion-safe:active:scale-90",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none",
+    "disabled:cursor-not-allowed disabled:opacity-50",
+    status !== "idle" && "text-foreground",
+    sheet && "w-full justify-start gap-2 px-2 text-sm hover:bg-muted/70",
+    className,
+  );
+  return (
+    <>
+      <HoverHint enabled={!sheet} content={label} side="top" align="center">
+        <button type="button" data-message-speak-action data-speech-status={status}
+          onClick={run} disabled={status === "loading"} aria-label={label}
+          className={actionClassName}>
+          {icon}
+          {sheet ? label : null}
+        </button>
+      </HoverHint>
+      {status !== "idle" ? (
+        <HoverHint enabled={!sheet} content={t("message.readAloudStop")} side="top" align="center">
+          <button type="button" data-message-speech-stop onClick={speech.stop}
+            aria-label={t("message.readAloudStop")} className={actionClassName}>
+            <StopIcon className="h-3.5 w-3.5" />
+            {sheet ? t("message.readAloudStop") : null}
+          </button>
+        </HoverHint>
+      ) : null}
+    </>
+  );
+}
+
+/** Autoplay was refused, so the reply waits for an explicit tap. */
+function SpeechListenPrompt({ message }: { message: UIMessage }) {
+  const { t } = useTranslation();
+  const speech = useSpeechPlayback();
+  if (!speech || speech.activeId !== message.id || speech.status !== "blocked") return null;
+  return (
+    <button type="button" data-message-speech-blocked onClick={speech.resume}
+      className={cn(
+        "mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-muted/60 px-2.5 py-1",
+        "text-ui-label text-muted-foreground transition-colors hover:text-foreground",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      )}>
+      <SpeakerIcon className="h-3.5 w-3.5" aria-hidden />
+      {t("message.readAloudBlocked")}
+    </button>
+  );
+}
+
 interface MessageBlockMenuActionsProps {
   message: UIMessage;
   isTurnStreaming?: boolean;
@@ -159,6 +236,7 @@ export function MessageBlockMenuActions({
     <div className={sheet ? "flex w-full flex-col gap-1" : "flex min-w-0 flex-col items-start"}>
       <div className={sheet ? "flex flex-col items-stretch gap-1" : "flex max-w-full items-center"}>
         {!sheet && hasText ? <MessageCopyButton message={message} className="shrink-0" /> : null}
+        <MessageSpeakButton message={message} className={sheet ? undefined : "shrink-0"} sheet={sheet} />
         {!sheet && !isTurnStreaming && fallbackSources}
         {onEdit ? (
           <HoverHint enabled={!sheet} content={editDisabledReason || t("message.editMessage")}>
@@ -549,6 +627,7 @@ function AssistantMessageBody({
           {t("message.assistantAnswerReady")}
         </span>
       ) : null}
+      <SpeechListenPrompt message={message} />
     </div>
   );
 }

@@ -20,6 +20,7 @@ import { ModelFallbackNotice } from "@/components/thread/ModelFallbackNotice";
 import { SandboxNotice } from "@/components/thread/SandboxNotice";
 import { useSandboxNotice } from "@/components/thread/useSandboxNotice";
 import { RecoveryNotice } from "@/components/thread/RecoveryNotice";
+import { SpeechPlaybackProvider } from "@/components/thread/SpeechPlayback";
 import {
   SubagentTasksProvider,
   type SubagentComposerSlotProps,
@@ -1745,6 +1746,9 @@ function ThreadShellContent({
       renderComposer={!temporary ? renderSubagentComposer : undefined}
       enabled={!temporary && !!session?.key.startsWith("websocket:") && webuiCapabilities.includes("webui.subagents.v1")}
     >
+    <SpeechPlaybackProvider speech={settings?.speech} token={token}
+      sessionKey={chatId ?? historyKey}
+      messages={displayMessages}>
     <section ref={setSidebarHost} data-preview-open={sidebarOpen || undefined} data-temporary-readonly={temporaryReadOnly || undefined} className="thread-preview-layout relative flex min-h-0 flex-1 overflow-hidden">
       <div ref={setConversationElement} data-active-thread={composerActive ? "" : undefined} className={cn(
         "thread-conversation relative flex min-w-0 flex-1 flex-col overflow-hidden",
@@ -1941,6 +1945,7 @@ function ThreadShellContent({
         </ToastProvider>
       ) : null}
     </section>
+    </SpeechPlaybackProvider>
     </SubagentTasksProvider>
   );
 }

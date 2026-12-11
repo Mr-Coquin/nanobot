@@ -2088,6 +2088,8 @@
         "edit": "메시지 편집"
       },
       "attachImage": "파일 첨부",
+      "readAloud": "답변 소리 내어 읽기",
+      "readAloudHint": "이 브라우저에서 에이전트의 답변을 소리 내어 읽습니다. '음성 답변' 설정의 답변 모드보다 우선합니다.",
       "tools": {
         "voice": "음성 입력"
       },
@@ -2226,6 +2228,13 @@
     },
     "copyReply": "복사",
     "copiedReply": "복사됨",
+    "readAloud": "소리 내어 읽기",
+    "readAloudLoading": "오디오 준비 중",
+    "readAloudPause": "일시정지",
+    "readAloudResume": "다시 재생",
+    "readAloudStop": "정지",
+    "readAloudBlocked": "탭하여 듣기",
+    "readAloudFailed": "이 답변을 재생하지 못했습니다.",
     "expandUserMessage": "더 보기",
     "collapseUserMessage": "접기",
     "fileEditDiffUnavailable": "차이 없음",

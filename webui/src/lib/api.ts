@@ -1618,10 +1618,24 @@ export async function fetchSpeechPreview(
   if (params.voice) query.set("voice", params.voice);
   if (params.provider) query.set("provider", params.provider);
   if (params.model) query.set("model", params.model);
+  return speechAudioRequest(`${base}/api/settings/speech/preview?${query}`, token, 30_000);
+}
+
+export async function fetchSpeechSay(
+  token: string,
+  params: { text: string; mp3?: boolean },
+  base: string = "",
+): Promise<Blob> {
+  const query = new URLSearchParams({ text: params.text });
+  if (params.mp3) query.set("format", "mp3");
+  return speechAudioRequest(`${base}/api/settings/speech/say?${query}`, token, 60_000);
+}
+
+async function speechAudioRequest(url: string, token: string, timeoutMs: number): Promise<Blob> {
   const res = await fetchWithTimeout(
-    `${base}/api/settings/speech/preview?${query}`,
+    url,
     { headers: { Authorization: `Bearer ${token}` }, credentials: "same-origin" },
-    30_000,
+    timeoutMs,
   );
   if (!res.ok) {
     const text = (await res.text()).trim();

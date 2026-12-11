@@ -16,6 +16,8 @@ export interface LocalPreferences {
   notificationReplyPreview: boolean;
   notificationSound: boolean;
   fileEditDisplayMode: FileEditDisplayMode;
+  /** null follows the configured speech mode; true/false overrides it here. */
+  speechReadAloud: boolean | null;
 }
 
 export const LOCAL_PREFS_STORAGE_KEY = "nanobot-webui.settings-preferences";
@@ -37,6 +39,7 @@ export const DEFAULT_LOCAL_PREFS: LocalPreferences = {
   notificationReplyPreview: false,
   notificationSound: false,
   fileEditDisplayMode: "summary",
+  speechReadAloud: null,
 };
 
 function normalizeFileEditDisplayMode(value: unknown): FileEditDisplayMode {
@@ -68,6 +71,7 @@ export function readLocalPreferences(): LocalPreferences {
       notificationReplyPreview: parsed.notificationReplyPreview === true,
       notificationSound: parsed.notificationSound === true,
       fileEditDisplayMode: normalizeFileEditDisplayMode(parsed.fileEditDisplayMode),
+      speechReadAloud: typeof parsed.speechReadAloud === "boolean" ? parsed.speechReadAloud : null,
     };
   } catch {
     return DEFAULT_LOCAL_PREFS;

@@ -2088,6 +2088,8 @@
         "edit": "Edit message"
       },
       "attachImage": "Attach files",
+      "readAloud": "Read replies aloud",
+      "readAloudHint": "Read the agent's replies aloud in this browser. Overrides the reply mode in Voice replies settings.",
       "tools": {
         "voice": "Voice input"
       },
@@ -2474,6 +2476,13 @@
     },
     "copyReply": "Copy",
     "copiedReply": "Copied",
+    "readAloud": "Read aloud",
+    "readAloudLoading": "Preparing audio",
+    "readAloudPause": "Pause",
+    "readAloudResume": "Resume",
+    "readAloudStop": "Stop",
+    "readAloudBlocked": "Tap to listen",
+    "readAloudFailed": "Could not play this reply.",
     "expandUserMessage": "Show more",
     "collapseUserMessage": "Show less",
     "fileEditDiffUnavailable": "Diff unavailable",

@@ -53,6 +53,7 @@
 
 [data-context-block-active] .message-side-actions,
 .message-side-actions:has(button[aria-expanded="true"][aria-haspopup="dialog"]),
+.message-side-actions:has([data-speech-status]:not([data-speech-status="idle"])),
 .message-side-actions:has(:focus-visible) {
   pointer-events: auto;
   opacity: 1;

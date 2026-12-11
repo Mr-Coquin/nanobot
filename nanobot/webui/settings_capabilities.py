@@ -10,6 +10,7 @@ from nanobot.agent.tools.web import SEARCH_PROVIDER_OPTIONS
 from nanobot.audio.speech import (
     list_speech_voices,
     resolve_speech_config,
+    synthesize_speech_message,
     synthesize_speech_sample,
 )
 from nanobot.audio.speech_registry import (
@@ -627,6 +628,24 @@ async def speech_preview_bytes(
         raise WebUISettingsError("speech provider is not configured", status=400)
     try:
         return await synthesize_speech_sample(text, resolved, voice_override=voice or None)
+    except SpeechProviderError as exc:
+        raise WebUISettingsError(str(exc), status=502) from exc
+
+
+async def speech_message_bytes(
+    config: Config,
+    *,
+    text: str,
+    prefer_mp3: bool = False,
+) -> tuple[bytes, str]:
+    """Synthesize chat message text with the saved speech settings."""
+    resolved = resolve_speech_config(config)
+    if not resolved.configured:
+        raise WebUISettingsError("speech provider is not configured", status=400)
+    if not text.strip():
+        raise WebUISettingsError("text is required")
+    try:
+        return await synthesize_speech_message(text, resolved, prefer_mp3=prefer_mp3)
     except SpeechProviderError as exc:
         raise WebUISettingsError(str(exc), status=502) from exc
 

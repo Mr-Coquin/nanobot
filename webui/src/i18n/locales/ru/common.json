@@ -2090,6 +2090,8 @@
         "edit": "Изменить сообщение"
       },
       "attachImage": "Прикрепить файлы",
+      "readAloud": "Озвучивать ответы",
+      "readAloudHint": "Озвучивать ответы агента в этом браузере. Переопределяет режим ответа из настроек «Голосовые ответы».",
       "tools": {
         "voice": "Голосовой ввод"
       },
@@ -2492,6 +2494,13 @@
     },
     "copyReply": "Копировать",
     "copiedReply": "Скопировано",
+    "readAloud": "Озвучить",
+    "readAloudLoading": "Подготовка аудио",
+    "readAloudPause": "Пауза",
+    "readAloudResume": "Продолжить",
+    "readAloudStop": "Остановить",
+    "readAloudBlocked": "Нажмите, чтобы прослушать",
+    "readAloudFailed": "Не удалось воспроизвести ответ.",
     "expandUserMessage": "Показать больше",
     "collapseUserMessage": "Показать меньше",
     "fileEditDiffUnavailable": "Различия недоступны",

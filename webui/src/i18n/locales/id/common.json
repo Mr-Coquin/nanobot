@@ -2088,6 +2088,8 @@
         "edit": "Ubah pesan"
       },
       "attachImage": "Lampirkan file",
+      "readAloud": "Bacakan balasan",
+      "readAloudHint": "Membacakan balasan agen di browser ini. Mengganti mode balasan dari pengaturan Balasan suara.",
       "tools": {
         "voice": "Input suara"
       },
@@ -2226,6 +2228,13 @@
     },
     "copyReply": "Salin",
     "copiedReply": "Disalin",
+    "readAloud": "Bacakan",
+    "readAloudLoading": "Menyiapkan audio",
+    "readAloudPause": "Jeda",
+    "readAloudResume": "Lanjutkan",
+    "readAloudStop": "Hentikan",
+    "readAloudBlocked": "Ketuk untuk mendengarkan",
+    "readAloudFailed": "Tidak dapat memutar balasan ini.",
     "expandUserMessage": "Tampilkan lebih banyak",
     "collapseUserMessage": "Tampilkan lebih sedikit",
     "fileEditDiffUnavailable": "Diff tidak tersedia",

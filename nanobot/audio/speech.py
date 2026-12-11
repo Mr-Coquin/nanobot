@@ -145,21 +145,23 @@ def _audio_extension(data: bytes, requested_format: str) -> str:
     return _FORMAT_EXT.get(requested_format, ".mp3")
 
 
-async def _transcode_to_ogg(data: bytes) -> bytes | None:
-    """Transcode to OGG/Opus with ffmpeg when it is on PATH; else None."""
+async def _transcode(
+    data: bytes, *, ext: str, codec: str, bitrate: str, sample_rate: int,
+) -> bytes | None:
+    """Transcode with ffmpeg when it is on PATH; else None."""
     if shutil.which("ffmpeg") is None:
         return None
 
     def _run() -> bytes | None:
         with tempfile.TemporaryDirectory(prefix="nanobot-speech-") as tmp:
             src = Path(tmp) / "input.bin"
-            dst = Path(tmp) / "output.ogg"
+            dst = Path(tmp) / f"output{ext}"
             src.write_bytes(data)
             try:
                 result = subprocess.run(
                     ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-                     "-i", str(src), "-c:a", "libopus", "-b:a", "32k",
-                     "-ac", "1", "-ar", "48000", str(dst)],
+                     "-i", str(src), "-c:a", codec, "-b:a", bitrate,
+                     "-ac", "1", "-ar", str(sample_rate), str(dst)],
                     capture_output=True, timeout=60, check=False,
                 )
             except (OSError, subprocess.TimeoutExpired):
@@ -173,6 +175,18 @@ async def _transcode_to_ogg(data: bytes) -> bytes | None:
     except Exception:
         logger.debug("Speech transcode failed", exc_info=True)
         return None
+
+
+async def _transcode_to_ogg(data: bytes) -> bytes | None:
+    return await _transcode(
+        data, ext=".ogg", codec="libopus", bitrate="32k", sample_rate=48000,
+    )
+
+
+async def _transcode_to_mp3(data: bytes) -> bytes | None:
+    return await _transcode(
+        data, ext=".mp3", codec="libmp3lame", bitrate="64k", sample_rate=44100,
+    )
 
 
 async def _synthesize_audio(
@@ -254,6 +268,30 @@ async def synthesize_speech_sample(
         sample = DEFAULT_PREVIEW_TEXT
     data, requested = await _synthesize_audio(sample, resolved, voice_override=voice_override)
     return data, _EXT_MIME.get(_audio_extension(data, requested), "application/octet-stream")
+
+
+async def synthesize_speech_message(
+    text: str,
+    resolved: EffectiveSpeechConfig,
+    *,
+    prefer_mp3: bool = False,
+) -> tuple[bytes, str]:
+    """Synthesize a chat message for browser playback; return (bytes, content_type).
+
+    Raises :class:`SpeechProviderError` on failure. Safari cannot decode
+    OGG/Opus, so ``prefer_mp3`` transcodes the provider's audio when ffmpeg is
+    available and otherwise returns the original container.
+    """
+    prepared = prepare_speech_text(text, resolved.max_chars)
+    if not prepared:
+        raise SpeechProviderError("message has no speakable text")
+    data, requested = await _synthesize_audio(prepared, resolved)
+    ext = _audio_extension(data, requested)
+    if prefer_mp3 and ext != ".mp3":
+        mp3 = await _transcode_to_mp3(data)
+        if mp3 is not None:
+            data, ext = mp3, ".mp3"
+    return data, _EXT_MIME.get(ext, "application/octet-stream")
 
 
 async def list_speech_voices(config: Config | None = None) -> list[SpeechVoice]:

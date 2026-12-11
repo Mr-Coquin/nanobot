@@ -2089,6 +2089,8 @@
         "edit": "עריכת הודעה"
       },
       "attachImage": "צירוף קבצים",
+      "readAloud": "הקראת תשובות",
+      "readAloudHint": "מקריא את תשובות הסוכן בדפדפן הזה. גובר על מצב התשובה בהגדרות תשובות קוליות.",
       "tools": {
         "voice": "קלט קולי"
       },
@@ -2454,6 +2456,13 @@
     },
     "copyReply": "העתקת תשובה",
     "copiedReply": "התשובה הועתקה",
+    "readAloud": "הקראה",
+    "readAloudLoading": "מכין שמע",
+    "readAloudPause": "השהיה",
+    "readAloudResume": "המשך",
+    "readAloudStop": "עצירה",
+    "readAloudBlocked": "הקשה כדי להאזין",
+    "readAloudFailed": "לא ניתן להשמיע את התשובה הזו.",
     "expandUserMessage": "הרחבת הודעה",
     "collapseUserMessage": "כיווץ הודעה",
     "fileEditDiffUnavailable": "אין הבדל זמין",

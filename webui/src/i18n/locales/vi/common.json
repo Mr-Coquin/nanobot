@@ -2088,6 +2088,8 @@
         "edit": "Sửa tin nhắn"
       },
       "attachImage": "Đính kèm tệp",
+      "readAloud": "Đọc to câu trả lời",
+      "readAloudHint": "Đọc to câu trả lời của tác nhân trong trình duyệt này. Ghi đè chế độ trả lời trong cài đặt Trả lời bằng giọng nói.",
       "tools": {
         "voice": "Nhập bằng giọng nói"
       },
@@ -2226,6 +2228,13 @@
     },
     "copyReply": "Sao chép",
     "copiedReply": "Đã sao chép",
+    "readAloud": "Đọc to",
+    "readAloudLoading": "Đang chuẩn bị âm thanh",
+    "readAloudPause": "Tạm dừng",
+    "readAloudResume": "Tiếp tục",
+    "readAloudStop": "Dừng",
+    "readAloudBlocked": "Chạm để nghe",
+    "readAloudFailed": "Không phát được câu trả lời này.",
     "expandUserMessage": "Hiển thị thêm",
     "collapseUserMessage": "Thu gọn",
     "fileEditDiffUnavailable": "Không có diff",

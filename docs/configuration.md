@@ -1797,6 +1797,16 @@ Speaches accepts `mp3`, `wav`, and `flac`, but not `opus` or `aac`. The default 
 
 Because most self-hosted servers return mp3 or wav, install `ffmpeg` to get true Telegram voice notes, or set `fallback` to `"audio"` to send a player card.
 
+### Voice replies in the WebUI
+
+The WebUI speaks replies with the same settings. When voice replies are enabled and the provider is configured, every finished assistant message gets a speaker action next to **Copy**: it loads the audio, then plays, pauses, and stops. Only one message plays at a time, and playback stops when you switch chats or leave the thread.
+
+Automatic playback follows `mode`: `voice-in` reads the reply only when you dictated that prompt with the composer microphone, `always` reads every reply, and `off` never reads automatically. The speaker action still works on demand in every mode. When the browser refuses autoplay, the message shows **Tap to listen** instead of failing silently.
+
+The speaker toggle beside the composer microphone, **Read replies aloud**, is stored per browser and overrides the configured mode there: on reads every reply, off reads none. Until you change it, the browser follows `mode`.
+
+Message text is cleaned and truncated with the same `maxChars` limit as channel voice notes. Safari cannot decode OGG/Opus, so the WebUI requests mp3 and the gateway transcodes with `ffmpeg` when it is on `PATH`; without `ffmpeg` the provider's original audio is returned. All voice-output controls stay hidden while voice replies are disabled or the provider is unconfigured.
+
 If you are adding a new speech provider, see [`development.md`](./development.md#adding-a-speech-provider).
 
 ## Channel Settings

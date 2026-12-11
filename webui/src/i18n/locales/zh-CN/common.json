@@ -2088,6 +2088,8 @@
         "edit": "编辑消息"
       },
       "attachImage": "添加文件",
+      "readAloud": "朗读回复",
+      "readAloudHint": "在此浏览器中朗读代理的回复。会覆盖「语音回复」设置中的回复模式。",
       "tools": {
         "voice": "语音输入"
       },
@@ -2474,6 +2476,13 @@
     },
     "copyReply": "复制",
     "copiedReply": "已复制",
+    "readAloud": "朗读",
+    "readAloudLoading": "正在准备音频",
+    "readAloudPause": "暂停",
+    "readAloudResume": "继续",
+    "readAloudStop": "停止",
+    "readAloudBlocked": "点击收听",
+    "readAloudFailed": "无法播放这条回复。",
     "expandUserMessage": "展开",
     "collapseUserMessage": "收起",
     "fileEditDiffUnavailable": "暂无差异",

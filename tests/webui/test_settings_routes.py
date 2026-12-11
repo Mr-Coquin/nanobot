@@ -849,6 +849,62 @@ async def test_automatic_model_api_read_resolves_drafts_without_saving_or_probin
 
 
 @pytest.mark.asyncio
+async def test_speech_say_route_returns_audio_and_maps_failures(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from nanobot.config.loader import save_config
+    from nanobot.config.schema import Config
+    from nanobot.webui.settings_contracts import WebUISettingsError
+
+    config_path = tmp_path / "config.json"
+    config = Config()
+    config.providers.openai.api_key = "sk-test"
+    save_config(config, config_path)
+    route = "/api/settings/speech/say"
+    request = SimpleNamespace(path=f"{route}?text=Hello&format=mp3", headers=Headers())
+
+    denied = await _router(authorized=False, config_path=config_path).dispatch(None, request, route)
+    assert denied is not None and denied.status_code == 401
+    assert WebUISettingsRouter.is_mutation_path(route) is False
+
+    with monkeypatch.context() as mp:
+        synth = AsyncMock(return_value=(b"ID3-audio", "audio/mpeg"))
+        mp.setattr("nanobot.webui.settings_capabilities.speech_message_bytes", synth)
+        response = await _router(config_path=config_path).dispatch(None, request, route)
+    assert response is not None and response.status_code == 200
+    assert bytes(response.body) == b"ID3-audio"
+    assert response.headers["Content-Type"] == "audio/mpeg"
+    assert response.headers["Cache-Control"] == "no-store"
+    assert synth.await_args.kwargs == {"text": "Hello", "prefer_mp3": True}
+
+    with monkeypatch.context() as mp:
+        mp.setattr(
+            "nanobot.webui.settings_capabilities.speech_message_bytes",
+            AsyncMock(side_effect=WebUISettingsError("provider down", status=502)),
+        )
+        failed = await _router(config_path=config_path).dispatch(None, request, route)
+    assert failed is not None and failed.status_code == 502
+    assert json.loads(failed.body) == {"error": "provider down"}
+
+    with monkeypatch.context() as mp:
+        mp.setattr(
+            "nanobot.webui.settings_capabilities.speech_message_bytes",
+            AsyncMock(side_effect=RuntimeError("socket closed")),
+        )
+        crashed = await _router(config_path=config_path).dispatch(None, request, route)
+    assert crashed is not None and crashed.status_code == 502
+    assert json.loads(crashed.body) == {"error": "speech synthesis failed"}
+
+    unconfigured_path = tmp_path / "unconfigured.json"
+    unconfigured_config = Config()
+    unconfigured_config.speech.provider = "custom"
+    save_config(unconfigured_config, unconfigured_path)
+    unconfigured = await _router(config_path=unconfigured_path).dispatch(None, request, route)
+    assert unconfigured is not None and unconfigured.status_code == 400
+    assert json.loads(unconfigured.body) == {"error": "speech provider is not configured"}
+
+
+@pytest.mark.asyncio
 async def test_config_and_provider_mutations_refresh_live_runtime_and_guard_schema(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:

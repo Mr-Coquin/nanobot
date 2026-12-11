@@ -2088,6 +2088,8 @@
         "edit": "編輯訊息"
       },
       "attachImage": "附加檔案",
+      "readAloud": "朗讀回覆",
+      "readAloudHint": "在此瀏覽器中朗讀代理的回覆。會覆寫「語音回覆」設定中的回覆模式。",
       "tools": {
         "voice": "語音輸入"
       },
@@ -2222,6 +2224,13 @@
     },
     "copyReply": "複製",
     "copiedReply": "已複製",
+    "readAloud": "朗讀",
+    "readAloudLoading": "正在準備音訊",
+    "readAloudPause": "暫停",
+    "readAloudResume": "繼續",
+    "readAloudStop": "停止",
+    "readAloudBlocked": "點擊收聽",
+    "readAloudFailed": "無法播放這則回覆。",
     "expandUserMessage": "展開",
     "collapseUserMessage": "收起",
     "fileEditDiffUnavailable": "暫無差異",

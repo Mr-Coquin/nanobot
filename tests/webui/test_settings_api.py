@@ -1829,6 +1829,77 @@ async def test_speech_voices_and_preview(
         assert exc.value.status == 400
 
 
+@pytest.mark.asyncio
+async def test_speech_message_bytes_truncates_transcodes_and_reports_errors(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from nanobot.providers.speech import SpeechProviderError
+    from nanobot.webui.settings_capabilities import speech_message_bytes
+
+    with monkeypatch.context() as mp:
+        config = Config()
+        config.providers.openai.api_key = "sk-test"
+        config.speech.max_chars = 100
+        _use_config(tmp_path, mp, "speech_say", config)
+
+        with patch(
+            "nanobot.audio.speech._synthesize_audio",
+            AsyncMock(return_value=(b"OggS-message", "opus")),
+        ) as synth:
+            data, content_type = await speech_message_bytes(
+                config, text="First sentence. " + "word " * 200,
+            )
+        assert data == b"OggS-message"
+        assert content_type == "audio/ogg"
+        assert synth.await_args.args[0] == "First sentence."
+
+        # Safari cannot decode Opus, so mp3 clients get an ffmpeg transcode.
+        def fake_run(cmd, **_kwargs):
+            assert cmd[cmd.index("-c:a") + 1] == "libmp3lame"
+            Path(cmd[-1]).write_bytes(b"ID3-transcoded")
+            return SimpleNamespace(returncode=0)
+
+        mp.setattr("nanobot.audio.speech.shutil.which", lambda _: "/usr/bin/ffmpeg")
+        mp.setattr("nanobot.audio.speech.subprocess.run", fake_run)
+        with patch(
+            "nanobot.audio.speech._synthesize_audio",
+            AsyncMock(return_value=(b"OggS-message", "opus")),
+        ):
+            data, content_type = await speech_message_bytes(config, text="hi", prefer_mp3=True)
+        assert data == b"ID3-transcoded"
+        assert content_type == "audio/mpeg"
+
+        # Without ffmpeg the provider's container is returned unchanged.
+        mp.setattr("nanobot.audio.speech.shutil.which", lambda _: None)
+        with patch(
+            "nanobot.audio.speech._synthesize_audio",
+            AsyncMock(return_value=(b"OggS-message", "opus")),
+        ):
+            data, content_type = await speech_message_bytes(config, text="hi", prefer_mp3=True)
+        assert data == b"OggS-message"
+        assert content_type == "audio/ogg"
+
+        with patch(
+            "nanobot.audio.speech._synthesize_audio",
+            AsyncMock(side_effect=SpeechProviderError("boom")),
+        ):
+            with pytest.raises(WebUISettingsError) as exc:
+                await speech_message_bytes(config, text="hi")
+        assert exc.value.status == 502
+        assert "boom" in exc.value.message
+
+        with pytest.raises(WebUISettingsError) as exc:
+            await speech_message_bytes(config, text="   ")
+        assert exc.value.status == 400
+
+        empty = Config()
+        empty.speech.provider = "custom"
+        with pytest.raises(WebUISettingsError) as exc:
+            await speech_message_bytes(empty, text="hi")
+        assert exc.value.status == 400
+
+
 def test_settings_usage_payloads_and_lazy_inclusion(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

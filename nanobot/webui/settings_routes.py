@@ -130,6 +130,7 @@ _SETTINGS_ROUTES = {
     "/api/settings/speech/update": _SettingsRoute("capabilities", "speech-update", "settings.speech.update"),
     "/api/settings/speech/voices": _SettingsRoute("capabilities", "speech-voices"),
     "/api/settings/speech/preview": _SettingsRoute("capabilities", "speech-preview"),
+    "/api/settings/speech/say": _SettingsRoute("capabilities", "speech-say"),
     "/api/settings/network-safety/update": _SettingsRoute("capabilities", "network-update", "settings.network_safety.update"),
     "/api/settings/sandbox/check": _SettingsRoute("system", "sandbox-check", "settings.sandbox.check"),
     "/api/settings/runtime-config/update": _SettingsRoute("system", "runtime-config-update", "settings.runtime_config.update"),
@@ -267,6 +268,8 @@ class WebUISettingsRouter:
             return await self._handle_mcp_oauth_status(request)
         if path == "/api/settings/speech/preview":
             return await self._handle_speech_preview(request)
+        if path == "/api/settings/speech/say":
+            return await self._handle_speech_say(request)
         accept_encoding = combined_list_header(request.headers, "Accept-Encoding")
         if path == "/api/settings":
             token = _CURRENT_ACCEPT_ENCODING.set(accept_encoding)
@@ -453,6 +456,23 @@ class WebUISettingsRouter:
             return self._error_response(exc.status, exc.message)
         except Exception:
             return self._error_response(502, "speech preview failed")
+        return _http_response(
+            data, content_type=content_type, extra_headers=[("Cache-Control", "no-store")],
+        )
+
+    async def _handle_speech_say(self, request: WsRequest) -> Response:
+        query = self._parse_query(request.path)
+        config = await asyncio.to_thread(self.settings.config.load)
+        try:
+            data, content_type = await capability_domain.speech_message_bytes(
+                config,
+                text=_query_first(query, "text") or "",
+                prefer_mp3=_query_first(query, "format") == "mp3",
+            )
+        except contracts.WebUISettingsError as exc:
+            return self._error_response(exc.status, exc.message)
+        except Exception:
+            return self._error_response(502, "speech synthesis failed")
         return _http_response(
             data, content_type=content_type, extra_headers=[("Cache-Control", "no-store")],
         )

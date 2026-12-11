@@ -2088,6 +2088,8 @@
         "edit": "Modifier le message"
       },
       "attachImage": "Joindre des fichiers",
+      "readAloud": "Lire les réponses à voix haute",
+      "readAloudHint": "Lit les réponses de l'agent à voix haute dans ce navigateur. Remplace le mode de réponse des réglages Réponses vocales.",
       "tools": {
         "voice": "Entrée vocale"
       },
@@ -2226,6 +2228,13 @@
     },
     "copyReply": "Copier",
     "copiedReply": "Copié",
+    "readAloud": "Lire à voix haute",
+    "readAloudLoading": "Préparation de l'audio",
+    "readAloudPause": "Pause",
+    "readAloudResume": "Reprendre",
+    "readAloudStop": "Arrêter",
+    "readAloudBlocked": "Touchez pour écouter",
+    "readAloudFailed": "Impossible de lire cette réponse.",
     "expandUserMessage": "Afficher plus",
     "collapseUserMessage": "Afficher moins",
     "fileEditDiffUnavailable": "Diff indisponible",

@@ -9,6 +9,7 @@ import {
   EditIcon,
   Maximize2,
   Minimize2,
+  SpeakerIcon,
   ToolRunIcon,
   Trash2,
   X,
@@ -66,11 +67,13 @@ import {
   type SlashPalettePlacement,
 } from "@/components/thread/ComposerPalette";
 import {
+  HoverHint,
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useSpeechPlayback } from "@/components/thread/speech-playback-context";
 import {
   WorkspaceAccessMenu,
   WorkspaceProjectPicker,
@@ -564,6 +567,8 @@ export const ThreadComposer = memo(function ThreadComposer({
     requestAnimationFrame(() => textareaRef.current?.focus());
   }, []);
   const showToast = useToast();
+  const speech = useSpeechPlayback();
+  const noteDictation = speech?.noteDictation;
   const beginError = useToastAttempt(`${draftKey}:${scopeIdentity}`);
   const beginPresetError = useToastAttempt(onInspectImagePreset);
   const reportError = useCallback((message: string) => {
@@ -1382,6 +1387,7 @@ export const ThreadComposer = memo(function ThreadComposer({
   const appendTranscription = useCallback((text: string) => {
     const transcript = text.trim();
     if (!transcript) return;
+    noteDictation?.();
     setDraft((current) => {
       if (!current.value.trim()) return { value: transcript, anchors: [] };
       const end = current.value.length;
@@ -1390,7 +1396,7 @@ export const ThreadComposer = memo(function ThreadComposer({
     setSlashMenuDismissed(false);
     setCliAppMenuDismissed(false);
     focusTextarea();
-  }, [focusTextarea]);
+  }, [focusTextarea, noteDictation]);
 
   const {
     recorder: voiceRecorder,
@@ -1938,6 +1944,26 @@ export const ThreadComposer = memo(function ThreadComposer({
   const usageInMeta = mobileWorkspaceControls || narrowUsageControls;
   const usageControl = !isRecording
     ? renderContextUsage?.({ showLabel: usageInMeta, compactLabel: mobileWorkspaceControls }) : null;
+  const readAloudControl = speech?.available && !isRecording ? (
+    <HoverHint content={t("thread.composer.readAloudHint")} side="top" align="center">
+      <Button
+        type="button"
+        size="icon"
+        variant="icon"
+        data-composer-read-aloud
+        aria-label={t("thread.composer.readAloud")}
+        aria-pressed={speech.readAloud}
+        onClick={speech.toggleReadAloud}
+        className={cn(
+          "thread-composer-action thread-composer-round-action touch-target shrink-0 rounded-xl",
+          "h-[var(--composer-action-size)] w-[var(--composer-action-size)]",
+          speech.readAloud ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        <SpeakerIcon className="h-3.5 w-3.5" />
+      </Button>
+    </HoverHint>
+  ) : null;
   const inputTextClasses = cn(
     // The native input and its reference overlay must wrap and space text alike.
     "inset-scrollbar w-full resize-none bg-transparent text-composer [text-autospace:no-autospace]",
@@ -2284,6 +2310,7 @@ export const ThreadComposer = memo(function ThreadComposer({
             ) : null}
             {!mobileInlineThread ? modelControl : null}
             {!usageInMeta ? usageControl : null}
+            {readAloudControl}
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
