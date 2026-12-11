@@ -50,7 +50,13 @@ function normalizeStreamingTextMode(value: unknown): StreamingTextMode {
   return value === "word" || value === "phrase" ? value : "letter";
 }
 
+// Browsers can refuse localStorage writes (private windows, in-app browsers,
+// blocked site data). Keep the latest choice in memory so a later re-read on
+// focus or storage events does not silently revert it.
+let unsavedPreferences: LocalPreferences | null = null;
+
 export function readLocalPreferences(): LocalPreferences {
+  if (unsavedPreferences) return unsavedPreferences;
   try {
     const raw = window.localStorage.getItem(LOCAL_PREFS_STORAGE_KEY);
     if (!raw) return DEFAULT_LOCAL_PREFS;
@@ -80,12 +86,24 @@ export function readLocalPreferences(): LocalPreferences {
 
 export function writeLocalPreferences(preferences: LocalPreferences): void {
   try {
+    // Keep keys this build does not know: a tab running a newer build may have
+    // stored them, and dropping them would silently reset that tab's choices.
+    let stored: Record<string, unknown> = {};
+    try {
+      const parsed: unknown = JSON.parse(window.localStorage.getItem(LOCAL_PREFS_STORAGE_KEY) ?? "{}");
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) stored = parsed as Record<string, unknown>;
+    } catch {
+      stored = {};
+    }
     window.localStorage.setItem(LOCAL_PREFS_STORAGE_KEY, JSON.stringify({
+      ...stored,
       schemaVersion: LOCAL_PREFS_SCHEMA_VERSION,
       ...preferences,
     }));
+    unsavedPreferences = null;
   } catch {
     // Browser-only preferences should never block settings.
+    unsavedPreferences = preferences;
   }
   window.dispatchEvent(new CustomEvent<LocalPreferences>(
     LOCAL_PREFS_CHANGED_EVENT,

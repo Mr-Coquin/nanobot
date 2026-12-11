@@ -355,4 +355,30 @@ describe("speech playback", () => {
     expect(speechChunks("Short.", 1500)).toEqual(["Short."]);
     expect(speechChunks("   ", 1500)).toEqual([]);
   });
+
+  it("keeps the toggle choice when the browser refuses to store it", async () => {
+    const { readLocalPreferences, writeLocalPreferences } = await import("@/lib/local-preferences");
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    try {
+      writeLocalPreferences({ ...readLocalPreferences(), speechReadAloud: false });
+      expect(readLocalPreferences().speechReadAloud).toBe(false);
+    } finally {
+      setItem.mockRestore();
+      writeLocalPreferences({ ...readLocalPreferences(), speechReadAloud: null });
+    }
+    expect(readLocalPreferences().speechReadAloud).toBeNull();
+  });
+
+  it("keeps preference keys written by another build", async () => {
+    const { readLocalPreferences, writeLocalPreferences } = await import("@/lib/local-preferences");
+    const key = "nanobot-webui.settings-preferences";
+    window.localStorage.setItem(key, JSON.stringify({ schemaVersion: 1, futureSetting: "kept" }));
+    writeLocalPreferences({ ...readLocalPreferences(), speechReadAloud: false });
+    const stored = JSON.parse(window.localStorage.getItem(key) ?? "{}") as Record<string, unknown>;
+    expect(stored.futureSetting).toBe("kept");
+    expect(stored.speechReadAloud).toBe(false);
+    window.localStorage.removeItem(key);
+  });
 });
