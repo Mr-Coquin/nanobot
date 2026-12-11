@@ -26,6 +26,37 @@ export function speechRequestText(text: string, maxChars: number): string {
   return chars.slice(0, end).join("");
 }
 
+const FIRST_CHUNK_CHARS = 160;
+const NEXT_CHUNK_CHARS = 450;
+
+/**
+ * Split a reply into speakable pieces: a short first one so audio starts after
+ * about a second, then larger ones that are synthesized while earlier ones play.
+ * The whole reply is capped at maxChars; each piece fits one request line.
+ */
+export function speechChunks(text: string, maxChars: number): string[] {
+  const capped = Array.from(text).slice(0, Math.max(0, maxChars)).join("");
+  const sentences = capped
+    .split(/(?<=[.!?…;:])\s+|\n+/u)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const chunks: string[] = [];
+  let current = "";
+  for (const sentence of sentences) {
+    const limit = chunks.length === 0 ? FIRST_CHUNK_CHARS : NEXT_CHUNK_CHARS;
+    const joined = current ? `${current} ${sentence}` : sentence;
+    if (current && joined.length > limit) {
+      chunks.push(current);
+      current = sentence;
+    } else {
+      current = joined;
+    }
+  }
+  if (current) chunks.push(current);
+  // A single sentence can still outgrow the request line; trim each piece.
+  return chunks.map((chunk) => speechRequestText(chunk, NEXT_CHUNK_CHARS * 2)).filter((chunk) => chunk.trim());
+}
+
 /**
  * Resolve the reply mode for this browser: an explicit toggle overrides the
  * configured mode, an untouched toggle follows it.

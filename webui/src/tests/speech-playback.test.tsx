@@ -6,7 +6,7 @@ import { SpeechPlaybackProvider } from "@/components/thread/SpeechPlayback";
 import { ThreadComposer } from "@/components/thread/ThreadComposer";
 import { ToastProvider } from "@/components/ui/toast";
 import { DEFAULT_LOCAL_PREFS, readLocalPreferences, writeLocalPreferences } from "@/lib/local-preferences";
-import { speechNeedsMp3, speechRequestText } from "@/lib/speech-playback";
+import { speechChunks, speechNeedsMp3, speechRequestText } from "@/lib/speech-playback";
 import type { SpeechSettingsPayload, UIMessage } from "@/lib/types";
 
 const SPEECH: SpeechSettingsPayload = {
@@ -321,5 +321,16 @@ describe("speech playback", () => {
     expect(alert).toHaveTextContent("Could not play this reply.");
     expect(alert).toHaveTextContent("provider down");
     await waitFor(() => expect(screen.getByRole("button", { name: "Read aloud" })).toBeEnabled());
+  });
+
+  it("starts with a short first piece and keeps the whole reply", () => {
+    const sentence = "Это одно предложение для проверки озвучки.";
+    const reply = Array.from({ length: 30 }, () => sentence).join(" ");
+    const chunks = speechChunks(reply, 1500);
+    expect(chunks.length).toBeGreaterThan(2);
+    expect(chunks[0].length).toBeLessThanOrEqual(160);
+    expect(chunks.join(" ")).toBe(reply);
+    expect(speechChunks("Short.", 1500)).toEqual(["Short."]);
+    expect(speechChunks("   ", 1500)).toEqual([]);
   });
 });

@@ -11,7 +11,7 @@ import { useThreadVisibility } from "@/hooks/useThreadVisibility";
 import { useToastAttempt } from "@/hooks/useToastAttempt";
 import { fetchSpeechSay } from "@/lib/api";
 import { writeLocalPreferences } from "@/lib/local-preferences";
-import { speechAutoMode, speechAutoPlays, speechNeedsMp3, speechRequestText } from "@/lib/speech-playback";
+import { speechAutoMode, speechAutoPlays, speechChunks, speechNeedsMp3 } from "@/lib/speech-playback";
 import type { SpeechSettingsPayload, UIMessage } from "@/lib/types";
 
 const DEFAULT_MAX_CHARS = 1500;
@@ -74,42 +74,60 @@ export function SpeechPlaybackProvider({ speech, token, sessionKey, messages, ch
   }, [releaseAudio]);
 
   const begin = useCallback(async (message: { id: string; content: string }, auto: boolean) => {
-    const text = speechRequestText(message.content, maxChars);
-    if (!available || !token || !text.trim()) return;
+    const chunks = speechChunks(message.content, maxChars);
+    if (!available || !token || chunks.length === 0) return;
     const request = ++requestRef.current;
     releaseAudio();
     setActiveId(message.id);
     setStatus("loading");
     const attempt = beginError();
-    try {
-      const blob = await fetchSpeechSay(token, { text, mp3: speechNeedsMp3(navigator.userAgent) });
-      if (requestRef.current !== request) return;
-      const url = URL.createObjectURL(blob);
-      urlRef.current = url;
-      const audio = new Audio(url);
-      audioRef.current = audio;
-      audio.onended = () => {
-        if (requestRef.current !== request) return;
-        releaseAudio();
-        setActiveId(null);
-        setStatus("idle");
-      };
-      await audio.play();
-      if (requestRef.current !== request) return;
-      setStatus("playing");
-    } catch (error) {
-      if (requestRef.current !== request) return;
-      // Autoplay policy: keep the fetched audio so a tap can start it.
-      if (auto && isAutoplayBlocked(error)) {
-        setStatus("blocked");
-        return;
-      }
+    const mp3 = speechNeedsMp3(navigator.userAgent);
+    const load = (index: number) => fetchSpeechSay(token, { text: chunks[index], mp3 });
+    const current = () => requestRef.current === request;
+    const finish = () => {
+      if (!current()) return;
+      releaseAudio();
+      setActiveId(null);
+      setStatus("idle");
+    };
+    const fail = (error: unknown) => {
+      if (!current()) return;
       stop();
       attempt.show?.({
         tone: "error",
         message: t("message.readAloudFailed"),
         detail: error instanceof Error ? error.message : undefined,
       });
+    };
+    // Play piece i while piece i + 1 is synthesized, so long replies have no gaps.
+    const playFrom = async (index: number, pending: Promise<Blob>): Promise<void> => {
+      const blob = await pending;
+      if (!current()) return;
+      const next = index + 1 < chunks.length ? load(index + 1) : null;
+      next?.catch(() => undefined);
+      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+      const url = URL.createObjectURL(blob);
+      urlRef.current = url;
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      audio.onended = () => {
+        if (!current()) return;
+        if (next) void playFrom(index + 1, next).catch(fail);
+        else finish();
+      };
+      await audio.play();
+      if (current()) setStatus("playing");
+    };
+    try {
+      await playFrom(0, load(0));
+    } catch (error) {
+      if (!current()) return;
+      // Autoplay policy: keep the fetched audio so a tap can start it.
+      if (auto && isAutoplayBlocked(error)) {
+        setStatus("blocked");
+        return;
+      }
+      fail(error);
     }
   }, [available, beginError, maxChars, releaseAudio, stop, t, token]);
 
