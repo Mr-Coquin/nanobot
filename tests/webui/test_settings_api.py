@@ -113,6 +113,7 @@ def test_settings_payload_docs_capabilities_catalog_kinds_and_errors(
     assert model_catalog_kind(find_by_name("anthropic")) == "official"
     assert model_catalog_kind(find_by_name("openrouter")) == "catalog"
     assert model_catalog_kind(find_by_name("orcarouter")) == "catalog"
+    assert model_catalog_kind(find_by_name("sandbase")) == "catalog"
     assert model_catalog_kind(find_by_name("openai_codex")) == "hybrid"
     assert model_catalog_kind(find_by_name("xai_grok")) == "hybrid"
     assert model_catalog_kind(find_by_name("github_copilot")) == "hybrid"
@@ -200,11 +201,12 @@ def test_settings_payload_exposes_builtin_oauth_and_azure_providers(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Eden AI and OrcaRouter provider metadata
+    # Eden AI, OrcaRouter, and SandBase provider metadata
     with monkeypatch.context() as mp:
         config = Config()
         config.providers.edenai.api_key = "eden-test-key"
         config.providers.orcarouter.api_key = "sk-orca-test"
+        config.providers.sandbase.api_key = "sk-sandbase-test"
         _use_config(tmp_path, mp, "builtin_catalogs", config)
 
         payload = settings_payload()
@@ -222,6 +224,13 @@ def test_settings_payload_exposes_builtin_oauth_and_azure_providers(
         assert orcarouter["default_api_base"] == "https://api.orcarouter.ai/v1"
         assert orcarouter["model_catalog"] == "catalog"
         assert orcarouter["model_selectable"] is True
+
+        sandbase = providers["sandbase"]
+        assert sandbase["label"] == "SandBase"
+        assert sandbase["configured"] is True
+        assert sandbase["default_api_base"] == "https://api.sandbase.ai/v1"
+        assert sandbase["model_catalog"] == "catalog"
+        assert sandbase["model_selectable"] is True
 
     # OAuth provider status
     with monkeypatch.context() as mp:
@@ -2344,9 +2353,12 @@ def test_provider_models_payload_http_endpoints_and_filtering(
         assert payload["catalog_kind"] == "catalog"
         assert payload["models"] == []
 
-    # Router catalogs (orcarouter & shengsuanyun)
+    # Router catalogs (orcarouter, sandbase & shengsuanyun)
     for provider, api_base, models in (
         ("orcarouter", "https://api.orcarouter.ai/v1", ["orcarouter/auto", "anthropic/claude-sonnet-4.6"]),
+        ("sandbase", "https://api.sandbase.ai/v1", [
+            "deepseek/deepseek-v4.1-flash", "deepseek/deepseek-v4.1-flash:free",
+        ]),
         ("shengsuanyun", "https://router.shengsuanyun.com/api/v1", ["deepseek/deepseek-v4-flash"]),
     ):
         with monkeypatch.context() as mp:

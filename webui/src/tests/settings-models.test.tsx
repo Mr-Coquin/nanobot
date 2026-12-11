@@ -1605,6 +1605,59 @@ describe("Settings models", () => {
     );
   });
 
+  it("defers the SandBase catalog until search and keeps namespaced free model IDs", async () => {
+    const base = settingsPayload();
+    const payload: SettingsPayload = {
+      ...base,
+      agent: {
+        ...base.agent,
+        model: "deepseek/deepseek-v4.1-flash",
+        provider: "sandbase",
+        resolved_provider: "sandbase",
+      },
+      model_presets: [{
+        ...base.model_presets[0],
+        model: "deepseek/deepseek-v4.1-flash",
+        provider: "sandbase",
+        resolved_provider: "sandbase",
+      }],
+      providers: [{
+        name: "sandbase", label: "SandBase", configured: true, auth_type: "api_key",
+        api_key_required: true, api_key_hint: "sk-s••••test", api_base: null,
+        default_api_base: "https://api.sandbase.ai/v1", model_catalog: "catalog",
+      }],
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === "/api/settings") return jsonResponse(payload);
+      if (url === "/api/settings/cli-apps") return jsonResponse({ apps: [], installed_count: 0 });
+      if (url === "/api/settings/mcp-presets") return jsonResponse({ presets: [], installed_count: 0 });
+      if (url === "/api/settings/provider-models?provider=sandbase") {
+        return jsonResponse({
+          provider: "sandbase", label: "SandBase", status: "available", catalog_kind: "catalog",
+          models: [
+            { id: "deepseek/deepseek-v4.1-flash", owned_by: "deepseek" },
+            { id: "deepseek/deepseek-v4.1-flash:free", owned_by: "deepseek" },
+          ],
+          model_count: 2, fetched_at: 1,
+        });
+      }
+      return { ok: false, status: 404, json: async () => ({}) } as Response;
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderSettingsView({ initialSection: "models" });
+    await togglePresetEditor();
+    await openModelPicker();
+    expect(await screen.findByText("Search this provider’s model catalog.")).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith("/api/settings/provider-models"))).toBe(false);
+    fireEvent.change(screen.getByPlaceholderText("Choose model"), { target: { value: "flash" } });
+    expect(await screen.findByText("deepseek/deepseek-v4.1-flash:free")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/settings/provider-models?provider=sandbase",
+      expect.objectContaining({ headers: { Authorization: "Bearer tok" } }),
+    );
+  });
+
   it("loads curated builtin and hybrid online catalogs for configured OAuth providers", async () => {
     // Curated builtin catalog.
     {

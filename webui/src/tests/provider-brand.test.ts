@@ -64,6 +64,7 @@ describe("provider brand logos", () => {
       ["assemblyai", "assemblyai.com", "AA"],
       ["bocha", "bochaai.com", "B"],
       ["keenable", "keenable.ai", "K"],
+      ["sandbase", "sandbase.ai", "SB"],
     ] as const) {
       const brand = providerBrand(provider);
       expect(brand?.logoUrls, provider).toContain(`https://${domain}/favicon.ico`);

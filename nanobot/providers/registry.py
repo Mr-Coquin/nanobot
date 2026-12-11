@@ -329,6 +329,16 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         detect_by_base_keyword="orcarouter",
         default_api_base="https://api.orcarouter.ai/v1",
     ),
+    # SandBase: OpenAI-compatible agent infrastructure gateway. Catalog IDs keep their
+    # "provider/model" path and ":free" suffix.
+    _openai_gateway(
+        name="sandbase",
+        keywords=("sandbase",),
+        env_key="SANDBASE_API_KEY",
+        display_name="SandBase",
+        detect_by_base_keyword="sandbase",
+        default_api_base="https://api.sandbase.ai/v1",
+    ),
     _openai_gateway(
         name="shengsuanyun",
         keywords=("shengsuanyun",),

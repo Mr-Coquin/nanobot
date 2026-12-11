@@ -1446,6 +1446,7 @@ describe("Settings providers", () => {
     orderPayload.providers = [
       { name: "orcarouter", is_inference_platform: true, label: "OrcaRouter", configured: false, auth_type: "api_key", model_catalog: "catalog" },
       { name: "edenai", is_inference_platform: true, label: "Eden AI", configured: false, auth_type: "api_key", model_catalog: "catalog" },
+      { name: "sandbase", is_inference_platform: true, label: "SandBase", configured: false, auth_type: "api_key", model_catalog: "catalog" },
       { name: "openrouter", is_inference_platform: true, label: "OpenRouter", configured: false, auth_type: "api_key", model_catalog: "catalog" },
       { name: "anthropic", label: "Anthropic", configured: false, auth_type: "api_key", model_catalog: "unsupported" },
       { name: "openai", connection_test_supported: true, label: "OpenAI", configured: false, auth_type: "api_key", api_key_required: true, default_api_base: "https://api.openai.com/v1", model_catalog: "official" },
@@ -1472,7 +1473,7 @@ describe("Settings providers", () => {
     expect(apiKeyLabels).toEqual(["OpenAI", "Anthropic", "Gemini", "DeepSeek"]);
     const platforms = screen.getByRole("group", { name: "Inference platforms (API key)" });
     expect(within(platforms).getAllByRole("option").map((el) => el.getAttribute("aria-label")))
-      .toEqual(["OpenRouter", "OrcaRouter", "Eden AI"]);
+      .toEqual(["OpenRouter", "OrcaRouter", "Eden AI", "SandBase"]);
 
     const localGroup = screen.getByRole("group", { name: "Local" });
     const localLabels = within(localGroup).getAllByRole("option").map((el) => el.getAttribute("aria-label"));

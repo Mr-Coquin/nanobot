@@ -82,6 +82,7 @@ export const DEFERRED_MODEL_LIST_PROVIDERS: ReadonlySet<string> = new Set([
   "novita",
   "openrouter",
   "orcarouter",
+  "sandbase",
   "siliconflow",
   "volcengine",
   "volcengine_coding_plan",

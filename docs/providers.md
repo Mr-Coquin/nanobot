@@ -187,6 +187,39 @@ Chat Completions-compatible OpenRouter [server tools](https://openrouter.ai/docs
 
 Use the model ID exactly as OrcaRouter lists it. `orcarouter/auto` routes to a suitable upstream automatically; explicit IDs such as `anthropic/claude-sonnet-4.6` or `openai/gpt-5` are also accepted. OrcaRouter API keys start with `sk-orca-`. The WebUI can load the account's model catalog after the API key is saved under **Settings → Models**.
 
+### SandBase Gateway
+
+[SandBase](https://www.sandbase.ai) is an AI agent infrastructure platform whose OpenAI-compatible API (Chat Completions and Responses) is served at `https://api.sandbase.ai/v1`. Configure the built-in `sandbase` provider and use a model ID from its catalog:
+
+<details>
+<summary>Manual configuration</summary>
+
+```json
+{
+  "providers": {
+    "sandbase": {
+      "apiKey": "${SANDBASE_API_KEY}"
+    }
+  },
+  "modelPresets": {
+    "primary": {
+      "provider": "sandbase",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "maxTokens": 8192
+    }
+  },
+  "agents": {
+    "defaults": {
+      "modelPreset": "primary"
+    }
+  }
+}
+```
+
+</details>
+
+Nanobot sends the model ID unchanged, including its `provider/` path and any `:free` suffix, such as `deepseek/deepseek-v4.1-flash:free`. Usage is pay per use apart from those `:free` variants. Create keys in the [SandBase console](https://www.sandbase.ai/console) under **Developer → API Keys**; they start with `sk-`. The WebUI can load the account's model catalog after the API key is saved under **Settings → Models**. That catalog lists model IDs without context lengths, so set `contextWindowTokens` yourself when you need a specific limit.
+
 ### Eden AI Gateway
 
 Eden AI exposes an OpenAI-compatible chat-completions endpoint at `https://api.edenai.run/v3`. Configure the built-in `edenai` provider and use the full `provider/model` identifier listed by Eden AI:

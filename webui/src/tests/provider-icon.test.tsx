@@ -17,7 +17,7 @@ describe("settings provider icons", () => {
   it("shows inset brand logos on a single white tile after loading", () => {
     const providers = [
       "openai_codex", "anthropic", "deepseek", "gemini", "longcat", "openrouter", "github_copilot",
-      "edenai", "kimi_coding",
+      "edenai", "kimi_coding", "sandbase",
     ];
     for (const provider of providers) {
       __clearLogoFallbackCacheForTests();

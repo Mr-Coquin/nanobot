@@ -22,6 +22,7 @@ export const PROVIDER_ICONS: Record<string, IconComponent> = {
   custom: Hexagon,
   openrouter: Sparkles,
   orcarouter: Sparkles,
+  sandbase: Sparkles,
   skywork: Sparkles,
   aihubmix: Triangle,
   aimlapi_gateway: Sparkles,
