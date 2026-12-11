@@ -4,6 +4,7 @@ x-common-config: &common-config
     dockerfile: Dockerfile
     args:
       NANOBOT_CHANNELS: ${NANOBOT_CHANNELS:-whatsapp}
+      NANOBOT_SYSTEM_TOOLS: ${NANOBOT_SYSTEM_TOOLS:-}
   environment:
     NANOBOT_DOCKER_BOOTSTRAP: "1"
     NANOBOT_WEB_TOKEN: ${NANOBOT_WEB_TOKEN:-}

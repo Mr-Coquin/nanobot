@@ -66,6 +66,15 @@ docker compose down                                      # stop
 NANOBOT_CHANNELS=telegram,slack docker compose build
 ```
 
+- **Preinstall system tools for the agent's shell** (optional; each group makes the image larger). List the groups you need, separated by commas:
+
+```bash
+NANOBOT_SYSTEM_TOOLS=<group>,<group> docker compose build
+```
+
+| Group | Installs | Use it for |
+| --- | --- | --- |
+
 - **Remote access tip:** For a remote server, either restrict port `8765` with a firewall or connect over an SSH tunnel (`ssh -L 8765:127.0.0.1:8765 user@HOST`) and open `http://127.0.0.1:8765` locally.
 
 <details>
