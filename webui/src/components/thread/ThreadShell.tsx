@@ -1438,13 +1438,20 @@ function ThreadShellContent({
   // Show the agent's screen as soon as it starts using the browser, like a
   // live desktop. History never reopens it, and a manual close holds until the
   // next prompt.
-  const browserSeenRef = useRef<{ session: string | null; ids: Set<string> } | null>(null);
+  const browserSeenRef = useRef<{ session: string | null; since: number; ids: Set<string> } | null>(null);
   const browserDismissedRef = useRef(false);
   useEffect(() => {
     if (!browserViewCapable || !messagesReady) return;
     const seen = browserSeenRef.current;
     if (!seen || seen.session !== previewSessionKey) {
-      browserSeenRef.current = { session: previewSessionKey, ids: new Set(messages.map((message) => message.id)) };
+      // History can arrive in several pages; only activity created after the
+      // chat opened counts, never older rows that load later.
+      browserSeenRef.current = {
+        session: previewSessionKey,
+        // A minute of slack absorbs clock skew between the gateway and this browser.
+        since: Date.now() - 60_000,
+        ids: new Set(messages.map((message) => message.id)),
+      };
       browserDismissedRef.current = false;
       return;
     }
@@ -1452,6 +1459,7 @@ function ThreadShellContent({
     for (const message of messages) {
       if (seen.ids.has(message.id) && !message.isStreaming) continue;
       seen.ids.add(message.id);
+      if (message.createdAt < seen.since) continue;
       if (message.role === "user") browserDismissedRef.current = false;
       if (message.kind !== "trace") continue;
       const text = [
