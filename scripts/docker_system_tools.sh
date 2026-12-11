@@ -46,6 +46,18 @@ install_node() {
 
 for tool in $TOOLS; do
     case "$tool" in
+        office)
+            # The -nogui variants keep X11/GTK out of the image; no Java is
+            # installed. Carlito/Caladea are metric-compatible with Calibri/Cambria.
+            apt_install \
+                libreoffice-writer-nogui \
+                libreoffice-calc-nogui \
+                libreoffice-impress-nogui \
+                fonts-dejavu-core \
+                fonts-liberation2 \
+                fonts-crosextra-carlito \
+                fonts-crosextra-caladea
+            ;;
         *)
             echo "Unknown NANOBOT_SYSTEM_TOOLS entry: $tool" >&2
             exit 1

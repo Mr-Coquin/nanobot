@@ -74,6 +74,26 @@ NANOBOT_SYSTEM_TOOLS=<group>,<group> docker compose build
 
 | Group | Installs | Use it for |
 | --- | --- | --- |
+| `office` | LibreOffice Writer, Calc, Impress (headless) and common fonts | converting documents to PDF/DOCX/ODT, rendering spreadsheets and slides |
+
+<details>
+<summary>Converting documents with the <code>office</code> group</summary>
+
+`soffice` converts headless as UID `1000`, with no display:
+
+```bash
+soffice --headless --convert-to pdf --outdir out/ file.docx
+soffice --headless --convert-to pdf --outdir out/ book.xlsx slides.pptx
+soffice --headless --convert-to odt --outdir out/ file.docx   # DOCX -> ODT
+soffice --headless --convert-to docx --outdir out/ file.odt   # ODT -> DOCX
+```
+
+- **Writable HOME:** LibreOffice keeps its user profile under `$HOME`, which must be writable by UID `1000`; the image sets `HOME=/home/nanobot`.
+- **Concurrent conversions:** give each process its own profile with `-env:UserInstallation=file:///tmp/lo-$$`, otherwise conversions can block or fail.
+- **Fonts:** Latin, Cyrillic and Greek render out of the box. For Chinese, Japanese or Korean, add `fonts-noto-cjk` to the `office` branch of `scripts/docker_system_tools.sh` and rebuild.
+- **Image size:** about 600 MB larger.
+
+</details>
 
 - **Remote access tip:** For a remote server, either restrict port `8765` with a firewall or connect over an SSH tunnel (`ssh -L 8765:127.0.0.1:8765 user@HOST`) and open `http://127.0.0.1:8765` locally.
 
