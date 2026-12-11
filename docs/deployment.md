@@ -74,12 +74,12 @@ NANOBOT_SYSTEM_TOOLS=<group>,<group> docker compose build
 
 | Group | Installs | Use it for |
 | --- | --- | --- |
-| `browser` | Headless Chromium + Playwright MCP | Browsing sites, filling forms, screenshots |
+| `browser` | Chromium + Playwright MCP, live view (Xvfb, x11vnc, noVNC) | Browsing sites, filling forms, screenshots, human takeover |
 
 <details>
 <summary>Use the browser group</summary>
 
-The group adds about 1.8 GB to the image and installs a `nanobot-browser-mcp` wrapper. Add the server to `~/.nanobot/config.json`, then restart the gateway:
+The group adds about 2.1 GB to the image and installs a `nanobot-browser-mcp` wrapper. Add the server to `~/.nanobot/config.json`, then restart the gateway:
 
 ```json
 {
@@ -98,6 +98,50 @@ The group adds about 1.8 GB to the image and installs a `nanobot-browser-mcp` wr
 - **Memory:** Chromium needs room to render pages. Raise `deploy.resources.limits.memory` for `nanobot-gateway` in `docker-compose.yml` to at least `2G`.
 - **Output files:** Screenshots and other browser output go to `~/.nanobot/workspace/browser`. Add `--output-dir` to `args` to write them elsewhere.
 - **No browser sandbox:** Pages run without a Chromium sandbox inside the container, so do not point the browser at untrusted sites with logged-in sessions.
+
+<details>
+<summary>Takeover mode: let a human finish a step</summary>
+
+`NANOBOT_BROWSER_TAKEOVER=1` runs the browser headed on a virtual display and serves a password-protected live view (Xvfb, x11vnc, noVNC). A person can then solve a CAPTCHA, log in or type a one-time code, and the agent continues in the same browser. Without the variable the wrapper stays headless and isolated.
+
+The MCP client passes only a small environment allowlist to stdio servers, so set the variables in the server's `env` block, not only in Compose. `${VAR}` references are resolved from the gateway environment, which keeps the password out of `config.json`. Extend the `browser` entry above:
+
+```json
+"browser": {
+  "command": "nanobot-browser-mcp",
+  "args": [],
+  "env": {
+    "NANOBOT_BROWSER_TAKEOVER": "1",
+    "NANOBOT_BROWSER_VNC_PASSWORD": "${NANOBOT_BROWSER_VNC_PASSWORD}"
+  },
+  "toolTimeout": 120
+}
+```
+
+In `docker-compose.yml`, add the password to `environment` and the view port to `ports` of `nanobot-gateway`, keeping the port bound to loopback:
+
+```yaml
+services:
+  nanobot-gateway:
+    environment:
+      NANOBOT_BROWSER_VNC_PASSWORD: ${NANOBOT_BROWSER_VNC_PASSWORD:-}
+    ports:
+      - 127.0.0.1:6080:6080
+```
+
+Export `NANOBOT_BROWSER_VNC_PASSWORD` (at least 8 characters) on the host, then run `docker compose up -d` to recreate the gateway. `NANOBOT_BROWSER_VIEW_PORT` in the same `env` block moves the view off `6080`; publish that port instead.
+
+- **Open the live view:** Reach the host over an SSH tunnel (`ssh -L 6080:127.0.0.1:6080 user@HOST`), Tailscale, or a reverse proxy with TLS, then open `http://127.0.0.1:6080/vnc.html`, click **Connect** and enter the password. Never expose the port publicly: VNC traffic is unencrypted and only the first 8 password characters are used, so anyone who reaches the port and knows the password controls the browser.
+- **Persistent profile:** Takeover mode drops `--isolated` and keeps the profile in `~/.nanobot/workspace/browser/profile`, so logins survive restarts and stay readable in the workspace. Treat that directory as a secret and delete it to sign out everywhere. Only one MCP client can use the profile at a time.
+- **Window:** No window manager is installed. Playwright sizes the window to a 1280x720 viewport plus Chromium's toolbar, which fits the 1366x900 virtual display; the window cannot be moved or maximized.
+- **Helpers and logs:** Xvfb, x11vnc and websockify start once and are reused after an MCP restart. Their logs are `/tmp/nanobot-browser-*.log`. A changed password takes effect after the container restarts.
+- **Image size:** The live-view stack adds roughly 300 MB on top of the browser group.
+
+**Teach the agent to hand over:** Playwright MCP has no "ask the human" tool, so add an instruction to your `AGENTS.md` or skill, for example:
+
+> When a page needs a CAPTCHA, login, 2FA code or payment confirmation, stop, send the user the live view link `http://127.0.0.1:6080/vnc.html` (or their tunnel/proxy URL) and ask them to finish the step, then wait for their reply before continuing.
+
+</details>
 
 </details>
 
