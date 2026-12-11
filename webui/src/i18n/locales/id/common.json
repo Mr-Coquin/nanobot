@@ -786,6 +786,7 @@
       "skills": "Keterampilan"
     },
     "sections": {
+      "voiceReplies": "Balasan suara",
       "interface": "Antarmuka",
       "ai": "AI",
       "system": "Sistem",
@@ -854,6 +855,17 @@
       "large": "Teks bacaan besar"
     },
     "rows": {
+      "speech": "Balasan suara",
+      "speechMode": "Mode balasan",
+      "speechProvider": "Penyedia",
+      "speechProviderStatus": "Status penyiapan",
+      "speechModel": "Model",
+      "speechVoice": "Suara",
+      "speechFormat": "Format audio",
+      "speechMaxChars": "Karakter maksimum",
+      "speechSendText": "Kirim teks juga",
+      "speechFallback": "Jika suara tidak tersedia",
+      "speechSpeed": "Kecepatan",
       "theme": "Tema",
       "language": "Bahasa",
       "provider": "Penyedia",
@@ -899,6 +911,13 @@
       "streamingText": "Teks streaming"
     },
     "help": {
+      "speech": "Membacakan balasan agen sebagai pesan suara. Pesan suara Telegram didukung terlebih dahulu.",
+      "speechMode": "«Balas suara» hanya membacakan balasan jika pesan yang masuk berupa suara. «Selalu» membacakan setiap balasan.",
+      "speechProviderStatus": "Kunci API disimpan di Penyedia, bukan di pengaturan suara.",
+      "speechModel": "Pertahankan model default kecuali penyedia Anda memerlukan ID model tertentu.",
+      "speechVoice": "Pilih suara dari daftar, atau ketik ID suara yang didukung penyedia Anda.",
+      "speechSendText": "Jika dimatikan, hanya pesan suara yang dikirim. Dengan streaming aktif, balasan teks tetap terkirim.",
+      "speechFallback": "Jika pesan suara tidak dapat dibuat, kirim audio sebagai berkas atau kembali ke teks saja.",
       "codeWrap": "Bungkus baris kode panjang agar mudah dibaca.",
       "jinaReader": "Utamakan Jina Reader untuk membaca halaman.\n\nMenggunakan Jina Reader untuk membaca halaman web jika tersedia.",
       "imageProviderStatus": "Menggunakan kredensial tersimpan di Penyedia.",
@@ -992,6 +1011,7 @@
       }
     },
     "overview": {
+      "voiceReplies": "Balasan suara",
       "model": "Model saat ini",
       "webSearch": "Pencarian web",
       "imageGeneration": "Pembuatan gambar",
@@ -1765,6 +1785,30 @@
       "missingEnvironment": "Variabel lingkungan belum diatur",
       "rawInstructionsEmpty": "Tidak ada instruksi.",
       "detailDescription": "Detail untuk {{name}}."
+    },
+    "speech": {
+      "selectProvider": "Pilih penyedia",
+      "configureProvider": "Konfigurasi penyedia",
+      "selectVoice": "Pilih suara",
+      "searchVoices": "Cari atau ketik ID suara",
+      "typeVoiceId": "Ketik ID suara yang didukung penyedia ini.",
+      "preview": "Pratinjau",
+      "previewing": "Memutar...",
+      "previewFailed": "Tidak dapat memutar pratinjau suara.",
+      "previewSample": "Halo! Ini adalah pratinjau suara yang dipilih.",
+      "allLanguages": "Semua bahasa",
+      "loadingVoices": "Memuat suara...",
+      "useTypedId": "Gunakan ID yang diketik",
+      "missingCredential": "Konfigurasikan penyedia ini sebelum mengaktifkan balasan suara.",
+      "mode": {
+        "off": "Nonaktif",
+        "voiceIn": "Balas suara",
+        "always": "Selalu"
+      },
+      "fallback": {
+        "audio": "Kirim sebagai audio",
+        "text": "Teks saja"
+      }
     },
     "voice": {
       "selectProvider": "Pilih penyedia",

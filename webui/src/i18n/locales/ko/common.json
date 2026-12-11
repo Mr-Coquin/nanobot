@@ -786,6 +786,7 @@
       "skills": "스킬"
     },
     "sections": {
+      "voiceReplies": "음성 답변",
       "interface": "인터페이스",
       "ai": "AI",
       "system": "시스템",
@@ -854,6 +855,17 @@
       "large": "읽기 글자 크기: 크게"
     },
     "rows": {
+      "speech": "음성 답변",
+      "speechMode": "답변 모드",
+      "speechProvider": "제공자",
+      "speechProviderStatus": "설정 상태",
+      "speechModel": "모델",
+      "speechVoice": "음성",
+      "speechFormat": "오디오 형식",
+      "speechMaxChars": "최대 문자 수",
+      "speechSendText": "텍스트도 전송",
+      "speechFallback": "음성을 사용할 수 없을 때",
+      "speechSpeed": "속도",
       "theme": "테마",
       "language": "언어",
       "provider": "제공업체",
@@ -899,6 +911,13 @@
       "streamingText": "스트리밍 텍스트"
     },
     "help": {
+      "speech": "에이전트의 답변을 음성 메시지로 읽어 줍니다. 먼저 Telegram 음성 메시지를 지원합니다.",
+      "speechMode": "'음성에 답변'은 받은 메시지가 음성일 때만 답변을 읽습니다. '항상'은 모든 답변을 읽습니다.",
+      "speechProviderStatus": "API 키는 음성 설정이 아니라 제공자에 저장됩니다.",
+      "speechModel": "제공자가 특정 모델 ID를 요구하지 않는 한 기본 모델을 사용하세요.",
+      "speechVoice": "목록에서 음성을 선택하거나 제공자가 지원하는 음성 ID를 입력하세요.",
+      "speechSendText": "끄면 음성 메시지만 전송됩니다. 스트리밍이 켜져 있어도 텍스트 답변은 전달됩니다.",
+      "speechFallback": "음성 메시지를 만들 수 없으면 오디오를 파일로 전송하거나 텍스트만 전송합니다.",
       "codeWrap": "긴 코드를 줄바꿈해 읽기 쉽게 표시합니다.",
       "jinaReader": "페이지를 읽을 때 Jina Reader를 우선 사용합니다.\n\n사용 가능한 경우 Jina Reader로 웹 페이지 내용을 가져옵니다.",
       "imageProviderStatus": "제공업체에 저장한 인증 정보를 사용합니다.",
@@ -992,6 +1011,7 @@
       }
     },
     "overview": {
+      "voiceReplies": "음성 답변",
       "model": "현재 모델",
       "webSearch": "웹 검색",
       "imageGeneration": "이미지 생성",
@@ -1765,6 +1785,30 @@
       "missingEnvironment": "설정되지 않은 환경 변수",
       "rawInstructionsEmpty": "지침이 없습니다.",
       "detailDescription": "{{name}} 세부 정보."
+    },
+    "speech": {
+      "selectProvider": "제공자 선택",
+      "configureProvider": "제공자 설정",
+      "selectVoice": "음성 선택",
+      "searchVoices": "음성 ID 검색 또는 입력",
+      "typeVoiceId": "이 제공자가 지원하는 음성 ID를 입력하세요.",
+      "preview": "미리 듣기",
+      "previewing": "미리 듣는 중...",
+      "previewFailed": "음성 미리보기를 재생할 수 없습니다.",
+      "previewSample": "안녕하세요! 선택한 음성의 미리보기입니다.",
+      "allLanguages": "모든 언어",
+      "loadingVoices": "음성 불러오는 중...",
+      "useTypedId": "입력한 ID 사용",
+      "missingCredential": "음성 답변을 활성화하기 전에 이 제공자를 설정하세요.",
+      "mode": {
+        "off": "끄기",
+        "voiceIn": "음성에 답변",
+        "always": "항상"
+      },
+      "fallback": {
+        "audio": "오디오로 전송",
+        "text": "텍스트만"
+      }
     },
     "voice": {
       "selectProvider": "제공업체 선택",

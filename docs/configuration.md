@@ -40,6 +40,7 @@ This page is the complete configuration reference. For task-oriented setup, use 
 | Name and switch model choices | [Model Presets](#model-presets) |
 | Add fallback chains | [Model Fallbacks](#model-fallbacks) |
 | Configure voice transcription | [Transcription Settings](#transcription-settings) |
+| Configure voice replies | [Speech Settings](#speech-settings) |
 | Tune channel defaults | [Channel Settings](#channel-settings) |
 | Configure local file search | [File Search](#file-search) |
 | Configure web search and fetch | [Web Tools](#web-tools) |
@@ -61,6 +62,7 @@ If the WebUI does not expose the option you need, start from the task below. Mos
 | Open the bundled WebUI | `channels.websocket.enabled`, optional `channels.websocket.port`, `channels.websocket.tokenIssueSecret` | `nanobot webui` | [Channel Settings](#channel-settings), [WebSocket docs](./websocket.md) |
 | Connect one chat app | `channels.<channel>.enabled`, channel credentials, optional pairing or `channels.<channel>.allowFrom` | `nanobot channels status`, then `nanobot gateway --verbose` | [Channel Settings](#channel-settings), [Chat Apps](./chat-apps.md) |
 | Enable voice transcription | `transcription.enabled`, `transcription.provider`, matching `providers.<name>.apiKey` | Send or upload a short voice message through a configured surface | [Transcription Settings](#transcription-settings) |
+| Enable voice replies | `speech.enabled`, `speech.mode`, `speech.provider`, matching `providers.<name>.apiKey` | Send a Telegram voice note and receive a spoken reply | [Speech Settings](#speech-settings) |
 | Enable web search or fetch | `tools.web.search.*`, `tools.web.fetch.*`, optional `tools.ssrfWhitelist` | Ask a question that requires current web information, then inspect logs if needed | [Web Tools](#web-tools), [Security](#security) |
 | Enable image generation | `tools.imageGeneration.enabled`, `tools.imageGeneration.provider`, `tools.imageGeneration.model`, matching provider credentials | Enable Image Generation in the WebUI and send one image request | [Image Generation](#image-generation) |
 | Add external tools through MCP | `tools.mcpServers.<name>` | Start `nanobot gateway --verbose` and check startup/tool logs | [MCP](#mcp-model-context-protocol) |
@@ -296,6 +298,7 @@ A Base URL is the service address nanobot sends model requests to. Change it onl
 
 > [!TIP]
 > - **Voice transcription**: Choose Groq, OpenAI, OpenRouter, Xiaomi MiMo, StepFun, AssemblyAI, or SiliconFlow in **Settings → Capabilities → Transcription**. Voice messages and WebUI microphone input share these settings; Groq is the runtime default. Configure the matching provider credential in **Settings → Models**.
+> - **Voice replies**: Choose OpenAI, Groq, SiliconFlow, MiniMax, or a custom OpenAI-compatible TTS server in **Settings → Capabilities → Voice replies**. Telegram voice notes are spoken back in `voice-in` mode; pick a voice from the catalog and preview it before saving. See [Speech Settings](#speech-settings).
 > - **MiniMax Coding Plan**: Exclusive discount links for the nanobot community: [Overseas](https://platform.minimax.io/subscribe/coding-plan?code=9txpdXw04g&source=link) · [Mainland China](https://platform.minimaxi.com/subscribe/token-plan?code=GILTJpMTqZ&source=link)
 > - **MiniMax**: In **Settings → Models → Add provider**, choose **MiniMax** and select the region that issued your key. **Mainland China** uses `https://api.minimax.cn` and **Global** uses `https://api.minimax.io`. The form fills in the URL for the selected protocol. You can also enter a custom URL.
 > - **MiniMax protocols** use separate connections. Choose Anthropic Messages (`/anthropic`, `providers.minimaxAnthropic`) or OpenAI (`/v1`, `providers.minimax`). OpenAI supports Chat Completions and [Responses](https://platform.minimax.cn/docs/api-reference/responses-create). For `MiniMax-Internal-Model` on the mainland OpenAI endpoint, Auto selects Responses. Changing protocols while adding a connection keeps the selected region. Saved keys stay with their own connections.
@@ -1679,6 +1682,122 @@ Transcription credentials are intentionally not stored in `transcription`. Put t
 Selecting a transcription provider does not configure credentials by itself. For example, the effective provider may default to Groq for compatibility, but transcription is only usable when `providers.groq.apiKey` or the matching environment-backed config is available. The Settings UI writes only the top-level `transcription` fields.
 
 If you are adding a new transcription provider, see [`development.md`](./development.md#adding-a-transcription-provider).
+
+## Speech Settings
+
+Open **Settings → Capabilities → Voice replies**, enable it, choose a reply mode and provider, then pick a voice from the list (or type a voice ID). Use **Preview** to hear a short sample before saving. Add missing provider credentials through **Settings → Models**. Speech settings apply live; no restart is required.
+
+Speech replies turn the agent's final text into a voice note. Telegram is the first supported channel: a voice note is sent alongside (or instead of) the text reply. Both normal and streaming replies are covered. If synthesis is disabled, unconfigured, or fails, the turn still completes with text only.
+
+<details>
+<summary>Manual configuration</summary>
+
+Configure speech under the top-level `speech` section:
+
+```json
+{
+  "speech": {
+    "enabled": false,
+    "mode": "voice-in",
+    "provider": "openai",
+    "model": null,
+    "voice": null,
+    "format": "opus",
+    "maxChars": 1500,
+    "sendText": true,
+    "fallback": "audio",
+    "speed": 1.0
+  }
+}
+```
+
+</details>
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `enabled` | `false` | Master switch for voice replies. |
+| `mode` | `"voice-in"` | `"off"` disables speech; `"voice-in"` speaks only when the incoming message was a voice note; `"always"` speaks for every reply. |
+| `provider` | `"openai"` | Speech backend: `"openai"`, `"groq"`, `"siliconflow"`, `"custom"`, or `"minimax"`. |
+| `model` | provider default | Optional model override. Defaults to `gpt-4o-mini-tts` (OpenAI), `canopylabs/orpheus-v1-english` (Groq), `FunAudioLLM/CosyVoice2-0.5B` (SiliconFlow), `tts-1` (custom), or `speech-2.8-hd` (MiniMax). |
+| `voice` | provider default | Optional voice ID. When unset, the provider's default voice is used (for example `alloy` for OpenAI, `English_expressive_narrator` for MiniMax). |
+| `format` | `"opus"` | Preferred output format. The provider's supported formats are requested first; returned audio is sniffed and, when needed, transcoded to OGG/Opus for a Telegram voice note. When a server rejects the requested format, synthesis retries once with `mp3`. |
+| `maxChars` | `1500` | Maximum characters spoken per reply (100–4000). Text is cleaned of markdown/code and truncated at a sentence boundary. |
+| `sendText` | `true` | Also send the text reply. When `false`, only the voice note is sent. With streaming on, the streamed text draft is still delivered. |
+| `fallback` | `"audio"` | When a voice note cannot be produced: `"audio"` sends the audio as a file (player card), `"text"` skips audio. |
+| `speed` | `1.0` | Speaking rate (0.5–2.0). |
+
+Speech credentials are intentionally not stored in `speech`. Put the API key and optional endpoint in the matching provider config, exactly like transcription:
+
+<details>
+<summary>Manual configuration</summary>
+
+```json
+{
+  "providers": {
+    "openai": {
+      "apiKey": "sk-..."
+    }
+  },
+  "speech": {
+    "enabled": true,
+    "provider": "openai",
+    "voice": "nova"
+  }
+}
+```
+
+</details>
+
+Credential resolution follows the same ladder as transcription: `providers.<name>.apiKey` (including `${ENV_VAR}` references), then the provider's environment key, then the provider's default API base. MiniMax also accepts a key configured under `providers.minimax_anthropic` when `providers.minimax` has none.
+
+### Speech providers
+
+| Provider | Endpoint | Notes |
+|----------|----------|-------|
+| `openai` | `POST {base}/audio/speech` | Static voice catalog (alloy, ash, ballad, coral, echo, fable, nova, onyx, sage, shimmer, verse). `gpt-4o-mini-tts` emits mp3/wav; `tts-1` also supports opus. |
+| `groq` | `POST {base}/audio/speech` | Orpheus models (`canopylabs/orpheus-v1-english`, `canopylabs/orpheus-arabic-saudi`); requests wav. |
+| `siliconflow` | `POST {base}/audio/speech` | CosyVoice2; requests mp3/wav; type the voice ID (for example `FunAudioLLM/CosyVoice2-0.5B:alex`). |
+| `custom` | `POST {base}/audio/speech` | Any OpenAI-compatible TTS server. Set `providers.custom.apiBase`. The voice catalog is read from `{base}/models` (one entry per voice, carrying the model that owns it), then `{base}/audio/voices` and `{base}/voices`; if unavailable, type the voice ID. |
+| `minimax` | `POST {origin}/v1/t2a_v2` | Hex-encoded audio; opus returns a real OGG/Opus voice note. Language-specific voices exist, for example `Russian_ReliableMan`. The voice catalog is fetched from `POST {origin}/v1/get_voice`. |
+
+Voice notes must be OGG/Opus. Nanobot requests `opus` when the provider supports it, sniffs the returned bytes, and transcodes with `ffmpeg` when it is on `PATH`. Without `ffmpeg`, the `fallback` setting decides whether to send the original audio as a file or skip audio. `ffmpeg` is optional and never a dependency.
+
+### Free, self-hosted voices
+
+The `custom` provider works with any OpenAI-compatible TTS server, including free open-source options such as [Speaches](https://github.com/speaches-ai/speaches) (Piper and Kokoro voices) or [Kokoro-FastAPI](https://github.com/remsky/Kokoro-FastAPI). Piper ships voices for many languages, for example Russian `irina`, `denis`, `dmitri`, and `ruslan`.
+
+A minimal Speaches example. The model and voice IDs below were verified against a live Speaches server; the image tag is illustrative, so check the [Speaches README](https://github.com/speaches-ai/speaches#readme) for current tags:
+
+```bash
+docker run -d --name speaches -p 8000:8000 ghcr.io/speaches-ai/speaches:latest
+# Install a Russian Piper voice; repeat for denis, dmitri, or ruslan.
+curl -X POST http://127.0.0.1:8000/v1/models/speaches-ai/piper-ru_RU-irina-medium
+```
+
+```json
+{
+  "providers": {
+    "custom": {
+      "apiKey": "not-needed",
+      "apiBase": "http://127.0.0.1:8000/v1"
+    }
+  },
+  "speech": {
+    "enabled": true,
+    "provider": "custom",
+    "model": "speaches-ai/piper-ru_RU-irina-medium",
+    "voice": "irina"
+  }
+}
+```
+
+With Piper every voice belongs to exactly one model, so `model` and `voice` must match: `irina` needs `speaches-ai/piper-ru_RU-irina-medium`. Kokoro models carry many voices in a single model. The WebUI voice catalog reads `{base}/models`, so picking a voice there also selects its model.
+
+Speaches accepts `mp3`, `wav`, and `flac`, but not `opus` or `aac`. The default `"format": "opus"` still works: when the server rejects the format, synthesis retries once with `mp3`. Set `"format": "mp3"` to skip that round trip.
+
+Because most self-hosted servers return mp3 or wav, install `ffmpeg` to get true Telegram voice notes, or set `fallback` to `"audio"` to send a player card.
+
+If you are adding a new speech provider, see [`development.md`](./development.md#adding-a-speech-provider).
 
 ## Channel Settings
 

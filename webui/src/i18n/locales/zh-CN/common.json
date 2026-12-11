@@ -786,6 +786,7 @@
       "memory": "记忆"
     },
     "sections": {
+      "voiceReplies": "语音回复",
       "interface": "界面",
       "ai": "AI",
       "system": "系统",
@@ -914,6 +915,17 @@
       "large": "阅读字号：大"
     },
     "rows": {
+      "speech": "语音回复",
+      "speechMode": "回复模式",
+      "speechProvider": "提供商",
+      "speechProviderStatus": "配置状态",
+      "speechModel": "模型",
+      "speechVoice": "语音",
+      "speechFormat": "音频格式",
+      "speechMaxChars": "最大字符数",
+      "speechSendText": "同时发送文本",
+      "speechFallback": "语音不可用时",
+      "speechSpeed": "语速",
       "theme": "主题",
       "language": "语言",
       "provider": "提供商",
@@ -959,6 +971,13 @@
       "streamingText": "流式文字"
     },
     "help": {
+      "speech": "将代理的回复朗读为语音消息。首先支持 Telegram 语音消息。",
+      "speechMode": "「回复语音」仅在收到的消息是语音时才朗读回复。「始终」会朗读每条回复。",
+      "speechProviderStatus": "API 密钥保存在「提供商」中，而不是语音设置里。",
+      "speechModel": "除非提供商要求特定的模型 ID，否则请保留默认模型。",
+      "speechVoice": "从列表中选择语音，或输入提供商支持的语音 ID。",
+      "speechSendText": "关闭后仅发送语音消息。开启流式传输时，文本回复仍会送达。",
+      "speechFallback": "无法生成语音消息时，将音频作为文件发送，或仅发送文本。",
       "codeWrap": "长代码自动换行，方便阅读",
       "browserNotifications": "页面在后台时提醒任务状态。",
       "notificationReplyPreview": "锁屏时也可能显示回复内容。",
@@ -1186,6 +1205,7 @@
       }
     },
     "overview": {
+      "voiceReplies": "语音回复",
       "model": "当前模型",
       "webSearch": "网络搜索",
       "imageGeneration": "图片生成",
@@ -1765,6 +1785,30 @@
       "missingEnvironment": "缺少环境变量",
       "rawInstructionsEmpty": "暂无技能文件内容。",
       "detailDescription": "{{name}} 的详情。"
+    },
+    "speech": {
+      "selectProvider": "选择提供商",
+      "configureProvider": "配置提供商",
+      "selectVoice": "选择语音",
+      "searchVoices": "搜索或输入语音 ID",
+      "typeVoiceId": "输入此提供商支持的语音 ID。",
+      "preview": "预览",
+      "previewing": "预览中...",
+      "previewFailed": "无法播放语音预览。",
+      "previewSample": "你好！这是所选语音的预览。",
+      "allLanguages": "所有语言",
+      "loadingVoices": "正在加载语音...",
+      "useTypedId": "使用输入的 ID",
+      "missingCredential": "请先配置此提供商，再启用语音回复。",
+      "mode": {
+        "off": "关",
+        "voiceIn": "回复语音",
+        "always": "始终"
+      },
+      "fallback": {
+        "audio": "作为音频发送",
+        "text": "仅文本"
+      }
     },
     "voice": {
       "selectProvider": "选择提供商",

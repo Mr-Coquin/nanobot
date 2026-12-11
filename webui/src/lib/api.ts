@@ -49,6 +49,8 @@ import type {
   SkillsTrendsPayload,
   SkillsTrendingPayload,
   SlashCommand,
+  SpeechSettingsUpdate,
+  SpeechVoicesPayload,
   SubagentTaskSnapshot,
   SubagentTasksPayload,
   SlashCommandLifecycle,
@@ -1572,6 +1574,68 @@ export async function updateTranscriptionSettings(
       max_upload_mb: update.maxUploadMb,
     },
   );
+}
+
+export async function updateSpeechSettings(
+  transport: WebUIMutationTransport,
+  update: SpeechSettingsUpdate,
+): Promise<SettingsPayload> {
+  return mutation<SettingsPayload>(
+    transport,
+    "settings.speech.update",
+    {
+      enabled: update.enabled,
+      mode: update.mode,
+      provider: update.provider,
+      model: update.model,
+      voice: update.voice,
+      format: update.format,
+      max_chars: update.maxChars,
+      send_text: update.sendText,
+      fallback: update.fallback,
+      speed: update.speed,
+    },
+  );
+}
+
+export async function fetchSpeechVoices(
+  token: string,
+  provider: string,
+  base: string = "",
+): Promise<SpeechVoicesPayload> {
+  const query = new URLSearchParams();
+  if (provider) query.set("provider", provider);
+  return request(`${base}/api/settings/speech/voices?${query}`, token);
+}
+
+export async function fetchSpeechPreview(
+  token: string,
+  params: { text?: string; voice?: string; provider?: string; model?: string },
+  base: string = "",
+): Promise<Blob> {
+  const query = new URLSearchParams();
+  if (params.text) query.set("text", params.text);
+  if (params.voice) query.set("voice", params.voice);
+  if (params.provider) query.set("provider", params.provider);
+  if (params.model) query.set("model", params.model);
+  const res = await fetchWithTimeout(
+    `${base}/api/settings/speech/preview?${query}`,
+    { headers: { Authorization: `Bearer ${token}` }, credentials: "same-origin" },
+    30_000,
+  );
+  if (!res.ok) {
+    const text = (await res.text()).trim();
+    let message = text;
+    try {
+      const payload: unknown = JSON.parse(text);
+      const error = (payload as { error?: unknown } | null)?.error;
+      if (typeof error === "string" && error.trim()) message = error.trim();
+    } catch {
+      // Preserve non-JSON error bodies exactly as returned by the gateway.
+    }
+    throw new ApiError(res.status, message || `HTTP ${res.status}`);
+  }
+  return res.blob();
 }
 
 

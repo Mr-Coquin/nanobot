@@ -64,6 +64,7 @@ from nanobot.webui.settings_api import (
     update_network_safety_settings,
     update_provider_settings,
     update_runtime_config_settings,
+    update_speech_settings,
     update_transcription_settings,
     update_web_search_settings,
 )
@@ -126,6 +127,9 @@ _SETTINGS_ROUTES = {
     "/api/settings/web-search/update": _SettingsRoute("capabilities", "web-search-update", "settings.web_search.update"),
     "/api/settings/image-generation/update": _SettingsRoute("capabilities", "image-update", "settings.image_generation.update"),
     "/api/settings/transcription/update": _SettingsRoute("capabilities", "transcription-update", "settings.transcription.update"),
+    "/api/settings/speech/update": _SettingsRoute("capabilities", "speech-update", "settings.speech.update"),
+    "/api/settings/speech/voices": _SettingsRoute("capabilities", "speech-voices"),
+    "/api/settings/speech/preview": _SettingsRoute("capabilities", "speech-preview"),
     "/api/settings/network-safety/update": _SettingsRoute("capabilities", "network-update", "settings.network_safety.update"),
     "/api/settings/sandbox/check": _SettingsRoute("system", "sandbox-check", "settings.sandbox.check"),
     "/api/settings/runtime-config/update": _SettingsRoute("system", "runtime-config-update", "settings.runtime_config.update"),
@@ -261,6 +265,8 @@ class WebUISettingsRouter:
             return self._unauthorized()
         if path == "/api/settings/mcp-oauth/status":
             return await self._handle_mcp_oauth_status(request)
+        if path == "/api/settings/speech/preview":
+            return await self._handle_speech_preview(request)
         accept_encoding = combined_list_header(request.headers, "Accept-Encoding")
         if path == "/api/settings":
             token = _CURRENT_ACCEPT_ENCODING.set(accept_encoding)
@@ -432,6 +438,25 @@ class WebUISettingsRouter:
         result = await probe_model_reply(config, dict(request.payload or {}))
         return SettingsRouteResult.success(result)
 
+    async def _handle_speech_preview(self, request: WsRequest) -> Response:
+        query = self._parse_query(request.path)
+        config = await asyncio.to_thread(self.settings.config.load)
+        try:
+            data, content_type = await capability_domain.speech_preview_bytes(
+                config,
+                text=_query_first(query, "text") or "",
+                voice=_query_first(query, "voice"),
+                provider=_query_first(query, "provider"),
+                model=_query_first(query, "model"),
+            )
+        except contracts.WebUISettingsError as exc:
+            return self._error_response(exc.status, exc.message)
+        except Exception:
+            return self._error_response(502, "speech preview failed")
+        return _http_response(
+            data, content_type=content_type, extra_headers=[("Cache-Control", "no-store")],
+        )
+
     def _handle_settings_usage(self, request: WsRequest, accept_encoding: str) -> Response:
         details = contracts.query_first(self._parse_query(request.path), "details")
         if details not in (None, "true", "false"):
@@ -477,6 +502,7 @@ class WebUISettingsRouter:
             update_web_search=update_web_search_settings,
             update_image=update_image_generation_settings,
             update_transcription=update_transcription_settings,
+            update_speech=update_speech_settings,
             update_network=update_network_safety_settings,
         )
 

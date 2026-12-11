@@ -31,14 +31,20 @@ from telegram.ext import Application, CallbackQueryHandler, ContextTypes, Messag
 from telegram.request import BaseRequest, HTTPXRequest
 
 from nanobot.bus.delivery import ChannelNotReadyError, DeliveryRejectedError
-from nanobot.bus.events import OutboundMessage
-from nanobot.bus.outbound_events import ProgressEvent, TurnEndEvent
+from nanobot.bus.events import INBOUND_META_VOICE_INPUT, OutboundMessage
+from nanobot.bus.outbound_events import (
+    ProgressEvent,
+    SideChannelReplyEvent,
+    TurnEndEvent,
+    TurnFailureNotice,
+)
 from nanobot.bus.queue import MessageBus
 from nanobot.bus.runtime_events import TurnCompleted
 from nanobot.channels.base import BaseChannel
 from nanobot.channels.telegram.topic_titles import generate_topic_title
 from nanobot.command.application import build_help_text
 from nanobot.command_copy import catalog, command_text
+from nanobot.config.loader import load_config
 from nanobot.config.network import NetworkConfig
 from nanobot.config.paths import get_media_dir
 from nanobot.config_base import Base
@@ -1339,7 +1345,17 @@ class TelegramChannel(BaseChannel):
                     **thread_kwargs,
                 )
 
-        if msg.content and msg.content != "[empty message]":
+        voice_sent = False
+        if not isinstance(
+            msg.event,
+            (ProgressEvent, TurnFailureNotice, SideChannelReplyEvent, ContextCompactionEvent),
+        ) and msg.metadata.get("render_as") != "text":
+            voice_sent = await self._maybe_send_voice_reply_text(
+                chat_id, msg.content or "", msg.metadata,
+            )
+        suppress_text = voice_sent and not load_config().speech.send_text
+
+        if msg.content and msg.content != "[empty message]" and not suppress_text:
             render_as_blockquote = bool(progress_event and progress_event.tool_hint)
             buttons = cast(list[list[str]], getattr(msg, "buttons", None) or [])
             reply_markup = self._build_keyboard(buttons) if buttons else None
@@ -1372,6 +1388,38 @@ class TelegramChannel(BaseChannel):
                     silent=progress_event is not None,
                     reply_markup=reply_markup if is_last else None,
                 )
+
+    async def _maybe_send_voice_reply_text(
+        self, chat_id: int, text: str, metadata: dict[str, Any],
+    ) -> bool:
+        """Synthesize and deliver a voice note for a final reply, if configured.
+
+        Returns True when a voice note was sent. Errors degrade to text only.
+        """
+        if not text or not text.strip() or text == "[empty message]":
+            return False
+        speech = load_config().speech
+        if not speech.enabled or speech.mode == "off":
+            return False
+        if speech.mode == "voice-in" and not metadata.get(INBOUND_META_VOICE_INPUT):
+            return False
+        path = await self.synthesize_speech(text)
+        if path is None:
+            return False
+        audio_metadata: dict[str, Any] = {}
+        if (thread_id := metadata.get("message_thread_id")) is not None:
+            audio_metadata["message_thread_id"] = thread_id
+        try:
+            await self.send(OutboundMessage(
+                channel=self.name, chat_id=str(chat_id), content="",
+                media=[str(path)], metadata=audio_metadata,
+            ))
+        except Exception:
+            self.logger.exception("Failed to send voice reply")
+            return False
+        finally:
+            path.unlink(missing_ok=True)
+        return True
 
     async def _call_with_retry(
         self,
@@ -1554,6 +1602,7 @@ class TelegramChannel(BaseChannel):
                         buf.text = "\n".join(legacy_chunks[legacy_index + 1:])
                     break
                 self._stream_bufs.pop(chat_id, None)
+                await self._maybe_send_voice_reply_text(int_chat_id, raw_text, meta)
                 return
 
             # Group chats and streams that rejected drafts keep the established
@@ -1605,6 +1654,7 @@ class TelegramChannel(BaseChannel):
                         thread_kwargs=thread_kwargs,
                     )
             self._stream_bufs.pop(chat_id, None)
+            await self._maybe_send_voice_reply_text(int_chat_id, raw_text, meta)
             return
 
         buf = self._stream_bufs.get(chat_id)
@@ -1859,6 +1909,7 @@ class TelegramChannel(BaseChannel):
             "message_thread_id": getattr(message, "message_thread_id", None),
             "is_forum": bool(getattr(message.chat, "is_forum", False)),
             "reply_to_message_id": getattr(reply_to, "message_id", None),
+            **({INBOUND_META_VOICE_INPUT: True} if getattr(message, "voice", None) else {}),
         }
 
     async def _extract_reply_context(self, message: Message) -> str | None:

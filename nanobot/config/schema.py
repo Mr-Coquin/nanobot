@@ -68,6 +68,25 @@ class TranscriptionConfig(Base):
     max_upload_mb: int = Field(default=25, ge=1, le=100)
 
 
+class SpeechConfig(Base):
+    """Text-to-speech voice reply configuration.
+
+    Credentials are never stored here; the named provider's ``providers.<name>``
+    entry (or its environment key) supplies the API key and base URL.
+    """
+
+    enabled: bool = False
+    mode: Literal["off", "voice-in", "always"] = "voice-in"
+    provider: str = "openai"
+    model: str | None = None
+    voice: str | None = None
+    format: Literal["opus", "mp3", "wav", "aac", "flac", "pcm"] = "opus"
+    max_chars: int = Field(default=1500, ge=100, le=4000)
+    send_text: bool = True
+    fallback: Literal["audio", "text"] = "audio"
+    speed: float = Field(default=1.0, ge=0.5, le=2.0)
+
+
 class DreamConfig(Base):
     """Dream memory consolidation configuration."""
 
@@ -540,6 +559,7 @@ class Config(BaseSettings):
     agents: AgentsConfig = Field(default_factory=AgentsConfig)
     channels: ChannelsConfig = Field(default_factory=ChannelsConfig)
     transcription: TranscriptionConfig = Field(default_factory=TranscriptionConfig)
+    speech: SpeechConfig = Field(default_factory=SpeechConfig)
     providers: ProvidersConfig = Field(default_factory=ProvidersConfig)
     network: NetworkConfig = Field(default_factory=NetworkConfig)
     gateway: GatewayConfig = Field(default_factory=GatewayConfig)

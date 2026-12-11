@@ -152,3 +152,54 @@ At minimum, cover:
 6. Update user-facing docs.
 
 Add the provider to [`configuration.md`](./configuration.md) where users choose `transcription.provider`, but keep implementation details in this development guide.
+
+## Adding a Speech Provider
+
+Speech mirrors the transcription split:
+
+- `nanobot/audio/speech_registry.py` owns provider names, aliases, default models/voices, supported `formats`, and adapter loading.
+- `nanobot/providers/speech.py` owns provider-specific HTTP behavior.
+- `nanobot/audio/speech.py` resolves credentials, cleans/truncates text, sniffs/transcodes audio, and writes the reply file. It never raises into the agent turn.
+
+Credentials live under `providers.<provider>`, resolved with the same ladder as transcription.
+
+1. Reuse an existing provider credential when possible. Every phase-1 speech provider (`openai`, `groq`, `siliconflow`, `custom`, `minimax`) already has a `ProvidersConfig` entry and a `ProviderSpec`; no new credential field is required. For a genuinely new backend, add a `ProviderConfig` field and a `ProviderSpec` as in the transcription guide.
+
+2. Add an adapter class in `nanobot/providers/speech.py`. Adapters receive resolved settings and return raw audio bytes. Raise `SpeechProviderError` on failure; the service catches it and falls back to text. Optionally implement `list_voices()` to power the WebUI voice catalog. A catalog item may carry `model` when the voice only synthesizes under a specific model; the WebUI then selects that model together with the voice and previews with it.
+
+```python
+class MySpeechProvider:
+    def __init__(self, api_key=None, api_base=None, model=None, voice=None,
+                 *, format="opus", speed=1.0, formats=("opus", "mp3")):
+        ...
+
+    def response_format(self) -> str:
+        return self.format if self.format in self.formats else self.formats[0]
+
+    async def synthesize(self, text: str) -> bytes:
+        ...
+
+    async def list_voices(self) -> list[SpeechVoice]:
+        ...
+```
+
+3. Register the adapter in `nanobot/audio/speech_registry.py`. List supported output formats most-preferred first; the service requests `speech.format` when supported and otherwise the first entry.
+
+```python
+SpeechProviderSpec(
+    name="my_tts",
+    default_model="my-default-tts-model",
+    default_voice="my-default-voice",
+    adapter="nanobot.providers.speech:MySpeechProvider",
+    formats=("opus", "mp3", "wav"),
+    aliases=("mytts",),
+)
+```
+
+The shared `OpenAICompatSpeechProvider` already covers OpenAI-compatible servers. It reads the voice catalog from `GET {base}/models` (entries with task `text-to-speech`, one item per voice with its model ID, names suffixed with the model when a voice ID is ambiguous), falling back to `{base}/audio/voices` then `{base}/voices`. When a 4xx blames `response_format` — Speaches rejects `opus` — it retries once with `mp3` inside the same synthesis; `response_format()` then reports the format actually used so the service sniffs and names the file correctly.
+
+4. Trigger delivery from a channel. Call the shared `BaseChannel.synthesize_speech(text)` helper where the channel already sends audio. Telegram covers both `send()` and `send_delta(stream_end=True)`; the inbound `_voice_input` metadata flag gates `voice-in` mode.
+
+5. Add tests. At minimum cover config resolution, adapter request/response and error handling, OGG sniffing and the ffmpeg/fallback path in `tests/providers/test_speech.py`, channel delivery in the channel's tests, and WebUI settings payload/update behavior in `tests/webui/test_settings_api.py`.
+
+6. Update user-facing docs. Add the provider to the speech provider table in [`configuration.md`](./configuration.md#speech-settings); keep implementation details here.

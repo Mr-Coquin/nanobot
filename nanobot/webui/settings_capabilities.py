@@ -7,6 +7,15 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Callable, TypedDict
 
 from nanobot.agent.tools.web import SEARCH_PROVIDER_OPTIONS
+from nanobot.audio.speech import (
+    list_speech_voices,
+    resolve_speech_config,
+    synthesize_speech_sample,
+)
+from nanobot.audio.speech_registry import (
+    resolve_speech_provider,
+    speech_provider_names,
+)
 from nanobot.audio.transcription import resolve_transcription_config
 from nanobot.audio.transcription_registry import (
     resolve_transcription_provider,
@@ -18,6 +27,7 @@ from nanobot.providers.image_generation import (
     image_gen_provider_names,
 )
 from nanobot.providers.registry import find_by_name
+from nanobot.providers.speech import SpeechProviderError
 from nanobot.webui.request_settings import (
     parse_request_object,
     redact_request_secrets,
@@ -57,6 +67,7 @@ class CapabilitySettingsOperations:
     update_web_search: SettingsOperation
     update_image: SettingsOperation
     update_transcription: SettingsOperation
+    update_speech: SettingsOperation
     update_network: SettingsOperation
 
 
@@ -66,6 +77,7 @@ class CapabilitySettingsPayload(TypedDict):
     observability: dict[str, Any]
     image_generation: dict[str, Any]
     transcription: dict[str, Any]
+    speech: dict[str, Any]
 
 
 _WEB_SEARCH_PROVIDER_OPTIONS = SEARCH_PROVIDER_OPTIONS
@@ -142,6 +154,32 @@ def _transcription_provider_rows(config: Config) -> list[dict[str, Any]]:
     return rows
 
 
+def _speech_provider_rows(config: Config) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for name in speech_provider_names():
+        spec = find_by_name(name)
+        speech_spec = resolve_speech_provider(name)
+        provider_config = getattr(config.providers, name, None)
+        api_key = getattr(provider_config, "api_key", None)
+        if not api_key and name == "minimax":
+            api_key = config.providers.minimax_anthropic.api_key
+        rows.append(
+            {
+                "name": name,
+                "label": spec.label if spec is not None else name,
+                "configured": bool(api_key),
+                "api_key_hint": mask_secret_hint(getattr(provider_config, "api_key", None)),
+                "api_base": getattr(provider_config, "api_base", None),
+                "default_api_base": (
+                    spec.default_api_base if spec and spec.default_api_base else None
+                ),
+                "default_model": speech_spec.default_model if speech_spec else None,
+                "default_voice": speech_spec.default_voice if speech_spec else None,
+            }
+        )
+    return rows
+
+
 def capability_settings_payload(
     config: Config,
     *,
@@ -150,6 +188,8 @@ def capability_settings_payload(
     search_config = config.tools.web.search
     image_config = config.tools.image_generation
     transcription = resolve_transcription_config(config)
+    speech = resolve_speech_config(config)
+    speech_spec = resolve_speech_provider(config.speech.provider)
     search_provider = (
         search_config.provider
         if search_config.provider in _WEB_SEARCH_PROVIDER_BY_NAME
@@ -219,6 +259,22 @@ def capability_settings_payload(
             "max_duration_sec": transcription.max_duration_sec,
             "max_upload_mb": transcription.max_upload_mb,
             "providers": _transcription_provider_rows(config),
+        },
+        "speech": {
+            "enabled": speech.enabled,
+            "mode": speech.mode,
+            "provider": speech.provider,
+            "provider_configured": speech.configured,
+            "model": config.speech.model,
+            "voice": config.speech.voice,
+            "format": speech.format,
+            "max_chars": speech.max_chars,
+            "send_text": speech.send_text,
+            "fallback": speech.fallback,
+            "speed": speech.speed,
+            "default_model": speech_spec.default_model if speech_spec else None,
+            "default_voice": speech_spec.default_voice if speech_spec else None,
+            "providers": _speech_provider_rows(config),
         },
     }
 
@@ -459,6 +515,122 @@ def update_transcription_settings(config: Config, query: QueryParams) -> bool:
     return transcription != before
 
 
+_SPEECH_MODES = {"off", "voice-in", "always"}
+_SPEECH_FORMATS = {"opus", "mp3", "wav", "aac", "flac", "pcm"}
+_SPEECH_FALLBACKS = {"audio", "text"}
+
+
+def update_speech_settings(config: Config, query: QueryParams) -> bool:
+    speech = config.speech
+    before = speech.model_copy()
+
+    enabled = query_first(query, "enabled")
+    if enabled is not None:
+        speech.enabled = parse_bool(enabled, "enabled")
+
+    mode = query_first(query, "mode")
+    if mode is not None:
+        mode = mode.strip().lower()
+        if mode not in _SPEECH_MODES:
+            raise WebUISettingsError("speech mode must be off, voice-in, or always")
+        speech.mode = mode
+
+    provider = query_first(query, "provider")
+    if provider is not None:
+        provider = provider.strip().lower()
+        provider_spec = resolve_speech_provider(provider)
+        if provider_spec is None:
+            raise WebUISettingsError("unknown speech provider")
+        speech.provider = provider_spec.name
+
+    model = query_first(query, "model")
+    if model is not None:
+        model = model.strip() or None
+        if model is not None and len(model) > 200:
+            raise WebUISettingsError("speech model is too long")
+        speech.model = model
+
+    voice = query_first(query, "voice")
+    if voice is not None:
+        voice = voice.strip() or None
+        if voice is not None and len(voice) > 200:
+            raise WebUISettingsError("speech voice is too long")
+        speech.voice = voice
+
+    audio_format = query_first(query, "format")
+    if audio_format is not None:
+        audio_format = audio_format.strip().lower()
+        if audio_format not in _SPEECH_FORMATS:
+            raise WebUISettingsError("unsupported speech format")
+        speech.format = audio_format
+
+    max_chars = query_first_alias(query, "max_chars", "maxChars")
+    if max_chars is not None:
+        speech.max_chars = bounded_int(max_chars, "max_chars", 100, 4000)
+
+    send_text = query_first_alias(query, "send_text", "sendText")
+    if send_text is not None:
+        speech.send_text = parse_bool(send_text, "send_text")
+
+    fallback = query_first(query, "fallback")
+    if fallback is not None:
+        fallback = fallback.strip().lower()
+        if fallback not in _SPEECH_FALLBACKS:
+            raise WebUISettingsError("speech fallback must be audio or text")
+        speech.fallback = fallback
+
+    speed = query_first(query, "speed")
+    if speed is not None:
+        try:
+            speed_value = float(speed)
+        except ValueError:
+            raise WebUISettingsError("speech speed must be a number") from None
+        if not 0.5 <= speed_value <= 2.0:
+            raise WebUISettingsError("speech speed must be between 0.5 and 2.0")
+        speech.speed = speed_value
+    return speech != before
+
+
+def _speech_config_for_request(
+    config: Config, provider: str | None, model: str | None = None,
+) -> Config:
+    """Apply unsaved provider/model selections so voice requests match the form."""
+    updates: dict[str, Any] = {}
+    provider = (provider or "").strip()
+    if provider and provider != config.speech.provider:
+        updates["provider"] = provider
+    model = (model or "").strip()
+    if model and model != config.speech.model:
+        updates["model"] = model
+    if not updates:
+        return config
+    return config.model_copy(update={"speech": config.speech.model_copy(update=updates)})
+
+
+async def speech_voices_payload(config: Config, *, provider: str | None = None) -> dict[str, Any]:
+    config = _speech_config_for_request(config, provider)
+    voices = await list_speech_voices(config)
+    return {"provider": config.speech.provider, "voices": voices}
+
+
+async def speech_preview_bytes(
+    config: Config,
+    *,
+    text: str = "",
+    voice: str | None = None,
+    provider: str | None = None,
+    model: str | None = None,
+) -> tuple[bytes, str]:
+    config = _speech_config_for_request(config, provider, model)
+    resolved = resolve_speech_config(config)
+    if not resolved.configured:
+        raise WebUISettingsError("speech provider is not configured", status=400)
+    try:
+        return await synthesize_speech_sample(text, resolved, voice_override=voice or None)
+    except SpeechProviderError as exc:
+        raise WebUISettingsError(str(exc), status=502) from exc
+
+
 def network_safety_payload(config: Config) -> dict[str, Any]:
     """Return the network-related fields embedded in the advanced DTO."""
     return {
@@ -482,9 +654,19 @@ class CapabilitySettingsHandler:
         request: SettingsRequest,
         operations: CapabilitySettingsOperations,
     ) -> SettingsRouteResult:
+        if action == "speech-voices":
+            config = await asyncio.to_thread(self.settings.config.load)
+            provider = query_first(request.query, "provider")
+            try:
+                payload = await speech_voices_payload(config, provider=provider)
+            except WebUISettingsError as exc:
+                return SettingsRouteResult.failure(exc.status, exc.message)
+            return SettingsRouteResult.success(payload)
+
         mutation = {
             "web-search-update": operations.update_web_search,
             "transcription-update": operations.update_transcription,
+            "speech-update": operations.update_speech,
             "network-update": operations.update_network,
             "image-update": operations.update_image,
         }.get(action)

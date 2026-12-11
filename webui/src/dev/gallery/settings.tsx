@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { AdvancedSettings, networkSafetyFormFromPayload } from "@/components/settings/capabilities/SecuritySettings";
 import { ImageGenerationSettings, imageGenerationFormFromPayload } from "@/components/settings/capabilities/ImageGenerationSettings";
+import { SpeechSettings, speechFormFromPayload } from "@/components/settings/capabilities/SpeechSettings";
 import { TranscriptionSettings, transcriptionFormFromPayload } from "@/components/settings/capabilities/TranscriptionSettings";
 import { WebSettings, webSearchDraftState, webSearchFormFromPayload } from "@/components/settings/capabilities/WebSettings";
 import { ChannelCatalogRow } from "@/components/settings/channels/ChannelCatalogRow";
@@ -62,6 +63,10 @@ export const settings: SettingsPayload = {
       default_api_base: "https://api.openai.com/v1", models: ["gpt-image-1", "gpt-image-1-mini"] }] },
   transcription: { enabled: true, provider: "groq", provider_configured: true, model: "whisper-large-v3", language: null,
     max_duration_sec: 120, max_upload_mb: 25, providers: [{ name: "groq", label: "Groq", configured: true }] },
+  speech: { enabled: true, mode: "voice-in", provider: "openai", provider_configured: true, model: null, voice: null,
+    format: "opus", max_chars: 1500, send_text: true, fallback: "audio", speed: 1.0,
+    default_model: "gpt-4o-mini-tts", default_voice: "alloy",
+    providers: [{ name: "openai", label: "OpenAI", configured: true, default_model: "gpt-4o-mini-tts", default_voice: "alloy" }] },
   runtime: { config_path: "config.json", workspace_path: "workspace", gateway_host: "127.0.0.1", gateway_port: 8765,
     heartbeat: { enabled: true, interval_s: 1800 }, dream: { schedule: "0 3 * * *" } },
   advanced: { restrict_to_workspace: true, ssrf_whitelist_count: 0, webui_allow_local_service_access: true,
@@ -335,10 +340,14 @@ function ImagePreview() {
 function VoicePreview() {
   const { t } = useGalleryTranslation();
   const { form, setForm, dirty, save } = usePreviewForm(transcriptionFormFromPayload(settings));
+  const speech = usePreviewForm(speechFormFromPayload(settings));
   const [providerAction, setProviderAction] = useState(false);
   return <><TranscriptionSettings settings={settings} form={form} dirty={dirty} saving={false} onChangeForm={setForm}
     onSave={save} showBrandLogos={false} requiresRestartPending={false} onOpenProviders={() => setProviderAction(true)} />
-    <FormStatus dirty={dirty} />{providerAction ? <p className="mt-2 text-xs text-muted-foreground">{t("controls.common.providerAction")}</p> : null}</>;
+    <div className="mt-6"><SpeechSettings token="" settings={settings} form={speech.form} dirty={speech.dirty} saving={false}
+      onChangeForm={speech.setForm} onSave={speech.save} showBrandLogos={false} requiresRestartPending={false}
+      onOpenProviders={() => setProviderAction(true)} /></div>
+    <FormStatus dirty={dirty || speech.dirty} />{providerAction ? <p className="mt-2 text-xs text-muted-foreground">{t("controls.common.providerAction")}</p> : null}</>;
 }
 
 function SafetyPreview() {
@@ -485,7 +494,7 @@ export const settingsExamples: ComponentExample[] = [
   { title: "controls.image.title", files: ["capabilities/ImageGenerationSettings"], Preview: ImagePreview,
     description: "controls.image.description", options: "controls.image.options",
     code: '<ImageGenerationSettings token="" settings={settings} form={form} dirty={dirty} onChangeForm={setForm} onSave={save} {...actions} />' },
-  { title: "controls.voice.title", files: ["capabilities/TranscriptionSettings"], Preview: VoicePreview,
+  { title: "controls.voice.title", files: ["capabilities/TranscriptionSettings", "capabilities/SpeechSettings"], Preview: VoicePreview,
     description: "controls.voice.description", options: "controls.voice.options",
     code: '<TranscriptionSettings settings={settings} form={form} dirty={dirty} onChangeForm={setForm} onSave={save} {...actions} />' },
   { title: "controls.safety.title", files: ["capabilities/SecuritySettings"], Preview: SafetyPreview,

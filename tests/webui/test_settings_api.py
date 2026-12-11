@@ -6,7 +6,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import httpx
 import pytest
@@ -40,6 +40,7 @@ from nanobot.webui.settings_api import (
     update_model_configuration,
     update_network_safety_settings,
     update_provider_settings,
+    update_speech_settings,
     update_transcription_settings,
     update_web_search_settings,
 )
@@ -1739,6 +1740,93 @@ def test_update_transcription_settings_providers_and_validation(
         _use_config(tmp_path, mp, "bad_lang")
         with pytest.raises(WebUISettingsError, match="transcription language"):
             update_transcription_settings({"language": ["en-US"]})
+
+
+def test_update_speech_settings_live_save(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with monkeypatch.context() as mp:
+        config = Config()
+        config.providers.openai.api_key = "sk-test"
+        config_path = _use_config(tmp_path, mp, "speech", config)
+
+        payload = update_speech_settings(
+            {
+                "enabled": ["true"],
+                "mode": ["voice-in"],
+                "provider": ["openai"],
+                "voice": ["nova"],
+                "maxChars": ["1200"],
+                "sendText": ["true"],
+                "fallback": ["audio"],
+                "speed": ["1.0"],
+                "format": ["opus"],
+            }
+        )
+        saved = load_config(config_path)
+        assert saved.speech.enabled is True
+        assert saved.speech.provider == "openai"
+        assert saved.speech.voice == "nova"
+        assert saved.speech.max_chars == 1200
+        assert payload["speech"]["provider"] == "openai"
+        assert payload["speech"]["provider_configured"] is True
+        # Speech settings apply live without a gateway restart.
+        assert payload["requires_restart"] is False
+
+
+@pytest.mark.asyncio
+async def test_speech_voices_and_preview(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from nanobot.webui.settings_capabilities import speech_preview_bytes, speech_voices_payload
+
+    with monkeypatch.context() as mp:
+        config = Config()
+        config.providers.openai.api_key = "sk-test"
+        _use_config(tmp_path, mp, "speech_voices", config)
+
+        voices = await speech_voices_payload(config)
+        assert voices["provider"] == "openai"
+        assert any(voice["id"] == "alloy" for voice in voices["voices"])
+
+        with patch(
+            "nanobot.audio.speech._synthesize_audio",
+            AsyncMock(return_value=(b"OggS-sample", "opus")),
+        ) as synth:
+            data, content_type = await speech_preview_bytes(config, text="hi", voice="nova")
+        assert data == b"OggS-sample"
+        assert content_type == "audio/ogg"
+        assert synth.await_args.kwargs["voice_override"] == "nova"
+
+        # A catalog voice brings its own model into the preview without saving it.
+        custom = Config()
+        custom.speech.provider = "custom"
+        custom.providers.custom.api_key = "k"
+        custom.providers.custom.api_base = "http://127.0.0.1:8000/v1"
+        with patch(
+            "nanobot.audio.speech._synthesize_audio",
+            AsyncMock(return_value=(b"ID3mp3", "mp3")),
+        ) as synth:
+            data, content_type = await speech_preview_bytes(
+                custom, text="hi", voice="irina",
+                model="speaches-ai/piper-ru_RU-irina-medium",
+            )
+        assert data == b"ID3mp3"
+        assert content_type == "audio/mpeg"
+        resolved = synth.await_args.args[1]
+        assert resolved.provider == "custom"
+        assert resolved.model == "speaches-ai/piper-ru_RU-irina-medium"
+        assert synth.await_args.kwargs["voice_override"] == "irina"
+        assert custom.speech.model is None
+
+        # An unconfigured provider is a client error, not a synthesis failure.
+        empty = Config()
+        empty.speech.provider = "custom"
+        with pytest.raises(WebUISettingsError) as exc:
+            await speech_preview_bytes(empty, text="hi")
+        assert exc.value.status == 400
 
 
 def test_settings_usage_payloads_and_lazy_inclusion(

@@ -196,7 +196,8 @@ describe("Settings capabilities", () => {
     expandPayload.image_generation.providers = [{ name: "openrouter", label: "OpenRouter", configured: true }];
     expandPayload.runtime_config = { "tools.web.enable": true, "agents.defaults.dream.enabled": true };
     renderSettingsView({ initialSection: "capabilities", initialSettings: expandPayload });
-    expect(screen.getAllByRole("switch")).toHaveLength(4);
+    expect(screen.getAllByRole("switch")).toHaveLength(5);
+    expect(screen.getByRole("switch", { name: "Voice replies" })).not.toBeChecked();
     expect(screen.getByRole("button", { name: "Capabilities" })).toHaveAttribute("aria-current", "page");
     const editor = screen.getByRole("button", { name: "Image generation" });
     expect(editor).toHaveAttribute("aria-expanded", "false");
@@ -423,6 +424,135 @@ describe("Settings capabilities", () => {
     await act(async () => refreshParent({ ...saved, requires_restart: false, restart_required_sections: [], restart_required_reasons: [] }));
     expect(language).toHaveValue("ja");
     expect(requestMutationMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("reveals speech settings when enabled and saves voice replies live", async () => {
+    const speechPayload: SettingsPayload = {
+      ...settingsPayload(),
+      // The voice section auto-opens the transcription dialog when it is enabled, hiding the speech toggle.
+      transcription: { ...DEFAULT_TRANSCRIPTION_SETTINGS, enabled: false },
+      speech: {
+        enabled: false, mode: "voice-in", provider: "openai", provider_configured: true,
+        model: null, voice: null, format: "opus", max_chars: 1500, send_text: true,
+        fallback: "audio", speed: 1.0, default_model: "gpt-4o-mini-tts", default_voice: "alloy",
+        providers: [{ name: "openai", label: "OpenAI", configured: true, default_model: "gpt-4o-mini-tts", default_voice: "alloy" }],
+      },
+    };
+    requestMutationMock.mockImplementation(async (_action, args) => ({
+      ...speechPayload,
+      speech: {
+        ...speechPayload.speech!,
+        enabled: args.enabled ?? speechPayload.speech!.enabled,
+        voice: args.voice ?? speechPayload.speech!.voice,
+      },
+    }));
+    renderSettingsView({ initialSection: "voice", initialSettings: speechPayload });
+    // The speech panel stays collapsed until the feature is enabled.
+    expect(screen.queryByRole("combobox", { name: "OpenAI" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch", { name: "Voice replies" }));
+    expect(await screen.findByRole("combobox", { name: "OpenAI" })).toBeVisible();
+    await waitFor(() => expect(requestMutationMock).toHaveBeenCalledWith(
+      "settings.speech.update", expect.objectContaining({ enabled: true, provider: "openai" }), 20_000,
+    ));
+
+    // A typed voice ID is committed as a free-text fallback.
+    const voiceInput = screen.getByRole("combobox", { name: "Select voice" });
+    fireEvent.focus(voiceInput);
+    fireEvent.change(voiceInput, { target: { value: "my-voice" } });
+    fireEvent.blur(voiceInput);
+    await waitFor(() => expect(requestMutationMock).toHaveBeenCalledWith(
+      "settings.speech.update", expect.objectContaining({ voice: "my-voice" }), 20_000,
+    ));
+  });
+
+  it("selects the model that owns a catalog voice and saves both live", async () => {
+    const speechPayload: SettingsPayload = {
+      ...settingsPayload(),
+      transcription: { ...DEFAULT_TRANSCRIPTION_SETTINGS, enabled: false },
+      speech: {
+        enabled: true, mode: "voice-in", provider: "custom", provider_configured: true,
+        model: null, voice: null, format: "opus", max_chars: 1500, send_text: true,
+        fallback: "audio", speed: 1.0, default_model: "tts-1", default_voice: "alloy",
+        providers: [{ name: "custom", label: "Custom", configured: true, default_model: "tts-1", default_voice: "alloy" }],
+      },
+    };
+    const voices = [
+      { id: "irina", name: "irina", language: "ru", model: "speaches-ai/piper-ru_RU-irina-medium" },
+      { id: "denis", name: "denis", language: "ru", model: "speaches-ai/piper-ru_RU-denis-medium" },
+    ];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).startsWith("/api/settings/speech/voices")) {
+        return jsonResponse({ provider: "custom", voices });
+      }
+      return { ok: false, status: 404, json: async () => ({}) } as Response;
+    }));
+    requestMutationMock.mockImplementation(async (_action, args) => ({
+      ...speechPayload,
+      speech: { ...speechPayload.speech!, model: args.model ?? null, voice: args.voice ?? null },
+    }));
+    renderSettingsView({ initialSection: "voice", initialSettings: speechPayload });
+
+    // The voice section renders capability cards, so the speech picker lives in a dialog that opens on demand.
+    fireEvent.click(within(screen.getByRole("region", { name: "Voice replies" })).getByRole("button", { name: "Configure" }));
+    const speechDialog = screen.getByRole("dialog", { name: "Voice replies" });
+    const voiceInput = await within(speechDialog).findByRole("combobox", { name: "Select voice" });
+    await openPopover(voiceInput);
+    fireEvent.click(await screen.findByRole("option", { name: /irina/ }));
+
+    await waitFor(() => expect(requestMutationMock).toHaveBeenCalledWith(
+      "settings.speech.update",
+      expect.objectContaining({ voice: "irina", model: "speaches-ai/piper-ru_RU-irina-medium" }),
+      20_000,
+    ));
+    // The voice and its model are one live save, not two.
+    expect(requestMutationMock.mock.calls.filter(([action]) => action === "settings.speech.update")).toHaveLength(1);
+    expect(await screen.findByDisplayValue("speaches-ai/piper-ru_RU-irina-medium")).toBeVisible();
+  });
+
+  it("marks the selected model's option when one voice ID exists in several models", async () => {
+    const speechPayload: SettingsPayload = {
+      ...settingsPayload(),
+      transcription: { ...DEFAULT_TRANSCRIPTION_SETTINGS, enabled: false },
+      speech: {
+        enabled: true, mode: "voice-in", provider: "custom", provider_configured: true,
+        model: null, voice: null, format: "opus", max_chars: 1500, send_text: true,
+        fallback: "audio", speed: 1.0, default_model: "tts-1", default_voice: "alloy",
+        providers: [{ name: "custom", label: "Custom", configured: true, default_model: "tts-1", default_voice: "alloy" }],
+      },
+    };
+    const voices = [
+      { id: "irina", name: "irina (piper-ru_RU-irina-medium)", language: "ru", model: "speaches-ai/piper-ru_RU-irina-medium" },
+      { id: "irina", name: "irina (kokoro)", language: "en", model: "speaches-ai/kokoro" },
+    ];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).startsWith("/api/settings/speech/voices")) {
+        return jsonResponse({ provider: "custom", voices });
+      }
+      return { ok: false, status: 404, json: async () => ({}) } as Response;
+    }));
+    requestMutationMock.mockImplementation(async (_action, args) => ({
+      ...speechPayload,
+      speech: { ...speechPayload.speech!, model: args.model ?? null, voice: args.voice ?? null },
+    }));
+    renderSettingsView({ initialSection: "voice", initialSettings: speechPayload });
+
+    fireEvent.click(within(screen.getByRole("region", { name: "Voice replies" })).getByRole("button", { name: "Configure" }));
+    const speechDialog = screen.getByRole("dialog", { name: "Voice replies" });
+    const voiceInput = await within(speechDialog).findByRole("combobox", { name: "Select voice" });
+    await openPopover(voiceInput);
+    fireEvent.click(await screen.findByRole("option", { name: /irina \(kokoro\)/ }));
+    await waitFor(() => expect(requestMutationMock).toHaveBeenCalledWith(
+      "settings.speech.update",
+      expect.objectContaining({ voice: "irina", model: "speaches-ai/kokoro" }),
+      20_000,
+    ));
+    expect(await screen.findByDisplayValue("speaches-ai/kokoro")).toBeVisible();
+
+    // Reopening marks the kokoro-owned irina, not the first irina in the list.
+    await openPopover(voiceInput);
+    const kokoroOption = await screen.findByRole("option", { name: /irina \(kokoro\)/ });
+    await waitFor(() => expect(kokoroOption).toHaveAttribute("aria-selected", "true"));
+    expect(screen.getByRole("option", { name: /irina \(piper-ru_RU-irina-medium\)/ })).toHaveAttribute("aria-selected", "false");
   });
 
   it("saves optional-key, required-key, and concurrent credential drafts for web search providers", async () => {

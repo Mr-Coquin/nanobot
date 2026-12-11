@@ -29,6 +29,9 @@ INBOUND_META_LOCAL_MEDIA = "local_media_paths"
 INBOUND_META_MESSAGE_SOURCE = "_webui_message_source"
 # Set by authenticated WebUI ingress, never copied from an envelope's metadata.
 INBOUND_META_RESTART_CONTROL = "_webui_restart_control"
+# Marks a turn whose inbound message was a voice note, so "voice-in" speech
+# mode can reply with audio. Minted by channels that receive voice messages.
+INBOUND_META_VOICE_INPUT = "_voice_input"
 
 
 @dataclass

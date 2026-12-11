@@ -429,6 +429,16 @@ def update_transcription_settings(
     return _updated_settings(config, config_path, changed)
 
 
+def update_speech_settings(
+    query: QueryParams,
+    *,
+    config_path: Path | None = None,
+) -> dict[str, Any]:
+    config = _load_settings_config(config_path)
+    changed = capabilities.update_speech_settings(config, query)
+    return _updated_settings(config, config_path, changed)
+
+
 def update_runtime_config_settings(
     values: dict[str, Any], *, local_browser: bool = False, config_path: Path | None = None,
 ) -> dict[str, Any]:

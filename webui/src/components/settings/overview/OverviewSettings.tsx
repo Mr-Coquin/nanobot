@@ -14,6 +14,7 @@ import { StarLink } from "@/components/StarPrompt";
 import { AboutSettingsView } from "./AboutSettingsView";
 import { AppearanceSettingsView } from "./AppearanceSettingsView";
 import { VersionCheckRowView, type VersionInfoProps } from "./VersionCheckRowView";
+import { DEFAULT_SPEECH_SETTINGS } from "@/components/settings/capabilities/SpeechSettings";
 import { DEFAULT_TRANSCRIPTION_SETTINGS } from "@/components/settings/capabilities/TranscriptionSettings";
 import type { SettingsSectionKey } from "@/components/settings/contracts";
 import { settingsProviderConfigured } from "@/components/settings/shared/ModelControls";
@@ -72,6 +73,10 @@ export function OverviewSettings({
   const voiceStatus = transcription.enabled
     ? tx("settings.values.enabled", "Enabled")
     : tx("settings.values.disabled", "Disabled");
+  const speech = settings.speech ?? DEFAULT_SPEECH_SETTINGS;
+  const speechStatus = speech.enabled && speech.mode !== "off"
+    ? tx("settings.values.enabled", "Enabled")
+    : tx("settings.values.disabled", "Disabled");
   return (
     <div className="settings-stack select-none">
       <section className="rounded-panel">
@@ -123,6 +128,14 @@ export function OverviewSettings({
             valueLogoProvider={transcription.provider}
             title={tx("settings.overview.voiceInput", "Voice input")}
             value={voiceStatus}
+            showBrandLogos={showBrandLogos}
+            onClick={() => onSelectSection("voice")}
+          />
+          <OverviewListRow
+            icon={VoiceIcon}
+            valueLogoProvider={speech.provider}
+            title={tx("settings.overview.voiceReplies", "Voice replies")}
+            value={speechStatus}
             showBrandLogos={showBrandLogos}
             onClick={() => onSelectSection("voice")}
           />

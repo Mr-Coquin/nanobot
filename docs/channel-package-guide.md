@@ -406,6 +406,7 @@ nanobot channels login <channel_name> --force  # re-authenticate
 | `default_config()` (classmethod) | Returns runtime-local defaults for callers that construct the class directly. Discovery and onboarding use the descriptor instead. |
 | `refresh_feature_metadata(config_path, instance_id)` (classmethod) | Optionally refreshes saved display metadata after an explicit settings action. It is never called by a read-only feature GET. |
 | `transcribe_audio(file_path)` | Transcribes audio via the shared top-level `transcription` config (if configured). |
+| `synthesize_speech(text)` | Synthesizes a voice reply via the shared top-level `speech` config; returns an audio file `Path` or `None`. Never raises. Channels that send audio can call it to speak final replies (Telegram gates it on the inbound `_voice_input` flag for `voice-in` mode). |
 | `supports_streaming` (property) | `True` when config has `"streaming": true` **and** subclass overrides `send_delta()`. |
 | `is_running` | Returns `self._running`. |
 | `login(force=False)` | Perform interactive login (e.g. QR code scan). Returns `True` if already authenticated or login succeeds. Override in subclasses that support interactive login. |

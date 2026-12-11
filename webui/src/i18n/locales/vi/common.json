@@ -786,6 +786,7 @@
       "skills": "Kỹ năng"
     },
     "sections": {
+      "voiceReplies": "Trả lời bằng giọng nói",
       "interface": "Giao diện",
       "ai": "AI",
       "system": "Hệ thống",
@@ -854,6 +855,17 @@
       "large": "Cỡ chữ đọc lớn"
     },
     "rows": {
+      "speech": "Trả lời bằng giọng nói",
+      "speechMode": "Chế độ trả lời",
+      "speechProvider": "Nhà cung cấp",
+      "speechProviderStatus": "Trạng thái thiết lập",
+      "speechModel": "Mô hình",
+      "speechVoice": "Giọng nói",
+      "speechFormat": "Định dạng âm thanh",
+      "speechMaxChars": "Số ký tự tối đa",
+      "speechSendText": "Gửi kèm văn bản",
+      "speechFallback": "Khi không có giọng nói",
+      "speechSpeed": "Tốc độ",
       "theme": "Chủ đề",
       "language": "Ngôn ngữ",
       "provider": "Nhà cung cấp",
@@ -899,6 +911,13 @@
       "streamingText": "Văn bản truyền trực tiếp"
     },
     "help": {
+      "speech": "Đọc câu trả lời của tác nhân dưới dạng tin nhắn thoại. Tin nhắn thoại Telegram được hỗ trợ trước tiên.",
+      "speechMode": "«Trả lời giọng nói» chỉ đọc câu trả lời khi tin nhắn nhận được là giọng nói. «Luôn luôn» đọc mọi câu trả lời.",
+      "speechProviderStatus": "Khóa API được lưu trong Nhà cung cấp, không phải trong cài đặt giọng nói.",
+      "speechModel": "Giữ mô hình mặc định trừ khi nhà cung cấp yêu cầu một ID mô hình cụ thể.",
+      "speechVoice": "Chọn một giọng nói từ danh sách hoặc nhập ID giọng nói mà nhà cung cấp hỗ trợ.",
+      "speechSendText": "Khi tắt, chỉ tin nhắn thoại được gửi. Khi bật truyền trực tuyến, câu trả lời văn bản vẫn được gửi.",
+      "speechFallback": "Khi không thể tạo tin nhắn thoại, gửi âm thanh dưới dạng tệp hoặc chuyển về chỉ văn bản.",
       "codeWrap": "Ngắt dòng mã dài để dễ đọc.",
       "jinaReader": "Ưu tiên Jina Reader khi đọc trang.\n\nDùng Jina Reader để đọc nội dung trang web khi dịch vụ khả dụng.",
       "imageProviderStatus": "Dùng thông tin xác thực đã lưu trong Nhà cung cấp.",
@@ -992,6 +1011,7 @@
       }
     },
     "overview": {
+      "voiceReplies": "Trả lời bằng giọng nói",
       "model": "Mô hình hiện tại",
       "webSearch": "Tìm kiếm web",
       "imageGeneration": "Tạo hình ảnh",
@@ -1765,6 +1785,30 @@
       "missingEnvironment": "Chưa đặt biến môi trường",
       "rawInstructionsEmpty": "Không có hướng dẫn.",
       "detailDescription": "Chi tiết cho {{name}}."
+    },
+    "speech": {
+      "selectProvider": "Chọn nhà cung cấp",
+      "configureProvider": "Định cấu hình nhà cung cấp",
+      "selectVoice": "Chọn giọng nói",
+      "searchVoices": "Tìm hoặc nhập ID giọng nói",
+      "typeVoiceId": "Nhập ID giọng nói mà nhà cung cấp này hỗ trợ.",
+      "preview": "Xem trước",
+      "previewing": "Đang phát...",
+      "previewFailed": "Không thể phát bản xem trước giọng nói.",
+      "previewSample": "Xin chào! Đây là bản xem trước của giọng nói đã chọn.",
+      "allLanguages": "Tất cả ngôn ngữ",
+      "loadingVoices": "Đang tải giọng nói...",
+      "useTypedId": "Dùng ID đã nhập",
+      "missingCredential": "Hãy định cấu hình nhà cung cấp này trước khi bật trả lời bằng giọng nói.",
+      "mode": {
+        "off": "Tắt",
+        "voiceIn": "Trả lời giọng nói",
+        "always": "Luôn luôn"
+      },
+      "fallback": {
+        "audio": "Gửi dưới dạng âm thanh",
+        "text": "Chỉ văn bản"
+      }
     },
     "voice": {
       "selectProvider": "Chọn nhà cung cấp",

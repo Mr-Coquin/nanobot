@@ -786,6 +786,7 @@
       "skills": "Compétences"
     },
     "sections": {
+      "voiceReplies": "Réponses vocales",
       "interface": "Interface utilisateur",
       "ai": "IA",
       "system": "Système",
@@ -854,6 +855,17 @@
       "large": "Texte de lecture : grand"
     },
     "rows": {
+      "speech": "Réponses vocales",
+      "speechMode": "Mode de réponse",
+      "speechProvider": "Fournisseur",
+      "speechProviderStatus": "État de configuration",
+      "speechModel": "Modèle",
+      "speechVoice": "Voix",
+      "speechFormat": "Format audio",
+      "speechMaxChars": "Nombre maximal de caractères",
+      "speechSendText": "Envoyer aussi le texte",
+      "speechFallback": "Si la voix est indisponible",
+      "speechSpeed": "Vitesse",
       "theme": "Thème",
       "language": "Langue",
       "provider": "Fournisseur",
@@ -899,6 +911,13 @@
       "streamingText": "Texte en continu"
     },
     "help": {
+      "speech": "Lit la réponse de l'agent sous forme de message vocal. Les messages vocaux Telegram sont pris en charge en premier.",
+      "speechMode": "« Répondre à la voix » ne lit la réponse que si le message reçu était vocal. « Toujours » lit chaque réponse.",
+      "speechProviderStatus": "Les clés API sont enregistrées dans Fournisseurs, pas dans les paramètres vocaux.",
+      "speechModel": "Conservez le modèle par défaut sauf si votre fournisseur exige un ID de modèle spécifique.",
+      "speechVoice": "Choisissez une voix dans la liste ou saisissez un ID de voix pris en charge par votre fournisseur.",
+      "speechSendText": "Si désactivé, seul le message vocal est envoyé. Avec la diffusion activée, la réponse texte est quand même livrée.",
+      "speechFallback": "Si un message vocal ne peut pas être produit, envoyez l'audio comme fichier ou revenez au texte seul.",
       "codeWrap": "Renvoyez les longues lignes de code à la ligne pour faciliter la lecture.",
       "jinaReader": "Privilégiez Jina Reader pour lire les pages.\n\nUtilise Jina Reader pour lire les pages web lorsque le service est disponible.",
       "imageProviderStatus": "Utilise les identifiants enregistrés dans Fournisseurs.",
@@ -992,6 +1011,7 @@
       }
     },
     "overview": {
+      "voiceReplies": "Réponses vocales",
       "model": "Modèle actuel",
       "webSearch": "Recherche web",
       "imageGeneration": "Génération d’images",
@@ -1765,6 +1785,30 @@
       "missingEnvironment": "Variables d’environnement manquantes",
       "rawInstructionsEmpty": "Aucune instruction disponible.",
       "detailDescription": "Détails de {{name}}."
+    },
+    "speech": {
+      "selectProvider": "Choisir le fournisseur",
+      "configureProvider": "Configurer le fournisseur",
+      "selectVoice": "Choisir la voix",
+      "searchVoices": "Rechercher ou saisir un ID de voix",
+      "typeVoiceId": "Saisissez l'ID de voix pris en charge par ce fournisseur.",
+      "preview": "Aperçu",
+      "previewing": "Lecture...",
+      "previewFailed": "Impossible de lire l'aperçu vocal.",
+      "previewSample": "Bonjour ! Ceci est un aperçu de la voix sélectionnée.",
+      "allLanguages": "Toutes les langues",
+      "loadingVoices": "Chargement des voix...",
+      "useTypedId": "Utiliser l'ID saisi",
+      "missingCredential": "Configurez ce fournisseur avant d'activer les réponses vocales.",
+      "mode": {
+        "off": "Désactivé",
+        "voiceIn": "Répondre à la voix",
+        "always": "Toujours"
+      },
+      "fallback": {
+        "audio": "Envoyer comme audio",
+        "text": "Texte seul"
+      }
     },
     "voice": {
       "selectProvider": "Choisir un fournisseur",

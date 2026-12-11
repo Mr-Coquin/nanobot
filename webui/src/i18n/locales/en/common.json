@@ -795,7 +795,8 @@
       "capabilities": "Capabilities",
       "nativeHost": "Native host",
       "hostSafety": "App safety",
-      "voiceInput": "Transcription"
+      "voiceInput": "Transcription",
+      "voiceReplies": "Voice replies"
     },
     "models": {
       "requestOverridesHint": "Leave fields empty to use provider settings. Changing the provider clears these values.",
@@ -956,9 +957,27 @@
       "transcriptionLanguage": "Language",
       "voiceDuration": "Maximum duration (seconds)",
       "voiceUpload": "Maximum upload size (MB)",
-      "streamingText": "Streaming text"
+      "streamingText": "Streaming text",
+      "speech": "Voice replies",
+      "speechMode": "Reply mode",
+      "speechProvider": "Provider",
+      "speechProviderStatus": "Setup status",
+      "speechModel": "Model",
+      "speechVoice": "Voice",
+      "speechFormat": "Audio format",
+      "speechMaxChars": "Maximum characters",
+      "speechSendText": "Also send text",
+      "speechFallback": "If voice unavailable",
+      "speechSpeed": "Speed"
     },
     "help": {
+      "speech": "Speak the agent's reply as a voice note. Telegram voice messages are supported first.",
+      "speechMode": "Reply to voice only speaks when the incoming message was a voice note. Always speaks for every reply.",
+      "speechProviderStatus": "API keys stay under providers, not in speech settings.",
+      "speechModel": "Keep the default model unless your provider requires a specific model ID.",
+      "speechVoice": "Pick a voice from the list, or type a voice ID your provider supports.",
+      "speechSendText": "When off, only the voice note is sent. With streaming on, the text reply is still delivered.",
+      "speechFallback": "When a voice note cannot be produced, send the audio as a file or fall back to text only.",
       "codeWrap": "Wrap long code lines for easier reading.",
       "browserNotifications": "Get task status notifications while this page is in the background.",
       "notificationReplyPreview": "Reply text may appear on your lock screen.",
@@ -1189,7 +1208,8 @@
       "model": "Current model",
       "webSearch": "Web search",
       "imageGeneration": "Image generation",
-      "voiceInput": "Transcription"
+      "voiceInput": "Transcription",
+      "voiceReplies": "Voice replies"
     },
     "usage": {
       "shortTitle": "Token usage",
@@ -1771,6 +1791,30 @@
       "configureProvider": "Configure provider",
       "languageAuto": "Auto",
       "invalidLanguage": "Use 2 or 3 letters, e.g. en"
+    },
+    "speech": {
+      "selectProvider": "Select provider",
+      "configureProvider": "Configure provider",
+      "selectVoice": "Select voice",
+      "searchVoices": "Search or type voice ID",
+      "typeVoiceId": "Type the voice ID supported by this provider.",
+      "preview": "Preview",
+      "previewing": "Previewing...",
+      "previewFailed": "Could not play the voice preview.",
+      "previewSample": "Hello! This is a preview of the selected voice.",
+      "allLanguages": "All languages",
+      "loadingVoices": "Loading voices...",
+      "useTypedId": "Use typed ID",
+      "missingCredential": "Configure this provider before enabling voice replies.",
+      "mode": {
+        "off": "Off",
+        "voiceIn": "Reply to voice",
+        "always": "Always"
+      },
+      "fallback": {
+        "audio": "Send as audio",
+        "text": "Text only"
+      }
     }
   },
   "chat": {

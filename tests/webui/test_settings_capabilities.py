@@ -9,6 +9,7 @@ from nanobot.webui.settings_capabilities import (
     capability_settings_payload,
     update_image_generation_settings,
     update_network_safety_settings,
+    update_speech_settings,
     update_transcription_settings,
     update_web_search_settings,
 )
@@ -202,3 +203,53 @@ def test_native_json_mutation_params_fast_path_and_strict_type_rejection() -> No
             config,
             MutationParams({"provider": "duckduckgo", "max_results": True}),
         )
+
+
+def test_speech_settings_payload_update_and_validation() -> None:
+    config = Config()
+    config.providers.openai.api_key = "sk-test"
+    payload = capability_settings_payload(config, oauth_status=_oauth_status)["speech"]
+    assert payload["enabled"] is False
+    assert payload["mode"] == "voice-in"
+    assert payload["provider"] == "openai"
+    assert payload["provider_configured"] is True
+    assert payload["default_model"] == "gpt-4o-mini-tts"
+    assert payload["default_voice"] == "alloy"
+    # Raw overrides are exposed so the form can fall back to provider defaults.
+    assert payload["model"] is None
+    assert payload["voice"] is None
+    providers = {p["name"]: p for p in payload["providers"]}
+    assert set(providers) == {"openai", "groq", "siliconflow", "custom", "minimax"}
+    assert providers["minimax"]["configured"] is False
+
+    changed = update_speech_settings(config, {
+        "enabled": ["true"], "mode": ["always"], "provider": ["minimax"],
+        "voice": ["Russian_ReliableMan"], "maxChars": ["2000"], "sendText": ["false"],
+        "fallback": ["text"], "speed": ["1.5"], "format": ["mp3"],
+    })
+    assert changed is True
+    assert config.speech.enabled is True
+    assert config.speech.mode == "always"
+    assert config.speech.provider == "minimax"
+    assert config.speech.voice == "Russian_ReliableMan"
+    assert config.speech.max_chars == 2000
+    assert config.speech.send_text is False
+    assert config.speech.fallback == "text"
+    assert config.speech.speed == 1.5
+    assert config.speech.format == "mp3"
+
+    # MiniMax credentials may live under the Anthropic-compatible provider.
+    config.providers.minimax_anthropic.api_key = "mm-test"
+    payload = capability_settings_payload(config, oauth_status=_oauth_status)["speech"]
+    assert payload["provider_configured"] is True
+
+    with pytest.raises(WebUISettingsError, match="unknown speech provider"):
+        update_speech_settings(config, {"provider": ["nope"]})
+    with pytest.raises(WebUISettingsError, match="speech mode"):
+        update_speech_settings(config, {"mode": ["loud"]})
+    with pytest.raises(WebUISettingsError, match="max_chars"):
+        update_speech_settings(config, {"maxChars": ["50"]})
+    with pytest.raises(WebUISettingsError, match="speech speed"):
+        update_speech_settings(config, {"speed": ["3"]})
+    with pytest.raises(WebUISettingsError, match="speech format"):
+        update_speech_settings(config, {"format": ["ogg"]})

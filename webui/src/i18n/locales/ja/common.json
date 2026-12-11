@@ -786,6 +786,7 @@
       "skills": "スキル"
     },
     "sections": {
+      "voiceReplies": "音声返信",
       "interface": "インターフェース",
       "ai": "AI",
       "system": "システム",
@@ -854,6 +855,17 @@
       "large": "本文の文字サイズ：大"
     },
     "rows": {
+      "speech": "音声返信",
+      "speechMode": "返信モード",
+      "speechProvider": "プロバイダー",
+      "speechProviderStatus": "設定状態",
+      "speechModel": "モデル",
+      "speechVoice": "音声",
+      "speechFormat": "音声形式",
+      "speechMaxChars": "最大文字数",
+      "speechSendText": "テキストも送信",
+      "speechFallback": "音声が利用できない場合",
+      "speechSpeed": "速度",
       "theme": "テーマ",
       "language": "言語",
       "provider": "プロバイダー",
@@ -899,6 +911,13 @@
       "streamingText": "ストリーミング表示"
     },
     "help": {
+      "speech": "エージェントの返信を音声メッセージとして読み上げます。まず Telegram の音声メッセージに対応しています。",
+      "speechMode": "「音声に返信」は受信メッセージが音声の場合のみ返信を読み上げます。「常に」はすべての返信を読み上げます。",
+      "speechProviderStatus": "API キーは音声設定ではなくプロバイダーに保存されます。",
+      "speechModel": "プロバイダーが特定のモデル ID を要求する場合を除き、既定のモデルを使用してください。",
+      "speechVoice": "一覧から音声を選択するか、プロバイダーが対応する音声 ID を入力してください。",
+      "speechSendText": "オフにすると音声メッセージのみ送信されます。ストリーミングがオンでもテキスト返信は配信されます。",
+      "speechFallback": "音声メッセージを生成できない場合、音声をファイルとして送信するか、テキストのみにします。",
       "codeWrap": "長いコードを折り返して読みやすくします。",
       "jinaReader": "ページの読み取りに Jina Reader を優先します。\n\n利用可能な場合、Jina Reader でウェブページの内容を取得します。",
       "imageProviderStatus": "「プロバイダー」に保存した認証情報を使います。",
@@ -992,6 +1011,7 @@
       }
     },
     "overview": {
+      "voiceReplies": "音声返信",
       "model": "現在のモデル",
       "webSearch": "Web 検索",
       "imageGeneration": "画像生成",
@@ -1765,6 +1785,30 @@
       "missingEnvironment": "未設定の環境変数",
       "rawInstructionsEmpty": "指示はありません。",
       "detailDescription": "{{name}} の詳細。"
+    },
+    "speech": {
+      "selectProvider": "プロバイダーを選択",
+      "configureProvider": "プロバイダーを設定",
+      "selectVoice": "音声を選択",
+      "searchVoices": "音声 ID を検索または入力",
+      "typeVoiceId": "このプロバイダーが対応する音声 ID を入力してください。",
+      "preview": "プレビュー",
+      "previewing": "プレビュー中...",
+      "previewFailed": "音声プレビューを再生できませんでした。",
+      "previewSample": "こんにちは！これは選択した音声のプレビューです。",
+      "allLanguages": "すべての言語",
+      "loadingVoices": "音声を読み込み中...",
+      "useTypedId": "入力した ID を使用",
+      "missingCredential": "音声返信を有効にする前に、このプロバイダーを設定してください。",
+      "mode": {
+        "off": "オフ",
+        "voiceIn": "音声に返信",
+        "always": "常に"
+      },
+      "fallback": {
+        "audio": "音声として送信",
+        "text": "テキストのみ"
+      }
     },
     "voice": {
       "selectProvider": "プロバイダーを選択",

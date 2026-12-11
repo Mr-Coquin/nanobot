@@ -786,6 +786,7 @@
       "skills": "Habilidades"
     },
     "sections": {
+      "voiceReplies": "Respostas de voz",
       "interface": "Interface do usuário",
       "ai": "IA",
       "system": "Sistema",
@@ -914,6 +915,17 @@
       "large": "Texto de leitura grande"
     },
     "rows": {
+      "speech": "Respostas de voz",
+      "speechMode": "Modo de resposta",
+      "speechProvider": "Provedor",
+      "speechProviderStatus": "Status de configuração",
+      "speechModel": "Modelo",
+      "speechVoice": "Voz",
+      "speechFormat": "Formato de áudio",
+      "speechMaxChars": "Máximo de caracteres",
+      "speechSendText": "Enviar texto também",
+      "speechFallback": "Se a voz estiver indisponível",
+      "speechSpeed": "Velocidade",
       "theme": "Tema",
       "language": "Idioma",
       "provider": "Provedor",
@@ -959,6 +971,13 @@
       "streamingText": "Texto em streaming"
     },
     "help": {
+      "speech": "Lê a resposta do agente como uma mensagem de voz. As mensagens de voz do Telegram são suportadas primeiro.",
+      "speechMode": "«Responder a voz» só lê a resposta quando a mensagem recebida era de voz. «Sempre» lê cada resposta.",
+      "speechProviderStatus": "As chaves de API ficam em Provedores, não nas configurações de voz.",
+      "speechModel": "Mantenha o modelo padrão, a menos que seu provedor exija um ID de modelo específico.",
+      "speechVoice": "Escolha uma voz da lista ou digite um ID de voz suportado pelo seu provedor.",
+      "speechSendText": "Quando desativado, apenas a mensagem de voz é enviada. Com a transmissão ativada, a resposta de texto ainda é entregue.",
+      "speechFallback": "Quando não é possível produzir uma mensagem de voz, envie o áudio como arquivo ou volte para somente texto.",
       "codeWrap": "Quebre linhas longas de código para facilitar a leitura.",
       "browserNotifications": "Receba avisos sobre o estado das tarefas com esta página em segundo plano.",
       "notificationReplyPreview": "O texto das respostas pode aparecer na tela de bloqueio.",
@@ -1186,6 +1205,7 @@
       }
     },
     "overview": {
+      "voiceReplies": "Respostas de voz",
       "model": "Modelo atual",
       "webSearch": "Busca na web",
       "imageGeneration": "Geração de imagens",
@@ -1765,6 +1785,30 @@
       "missingEnvironment": "Variáveis de ambiente não configuradas",
       "rawInstructionsEmpty": "Nenhuma instrução disponível.",
       "detailDescription": "Detalhes de {{name}}."
+    },
+    "speech": {
+      "selectProvider": "Selecionar provedor",
+      "configureProvider": "Configurar provedor",
+      "selectVoice": "Selecionar voz",
+      "searchVoices": "Pesquisar ou digitar ID de voz",
+      "typeVoiceId": "Digite o ID de voz suportado por este provedor.",
+      "preview": "Prévia",
+      "previewing": "Reproduzindo...",
+      "previewFailed": "Não foi possível reproduzir a prévia de voz.",
+      "previewSample": "Olá! Esta é uma prévia da voz selecionada.",
+      "allLanguages": "Todos os idiomas",
+      "loadingVoices": "Carregando vozes...",
+      "useTypedId": "Usar ID digitado",
+      "missingCredential": "Configure este provedor antes de ativar as respostas de voz.",
+      "mode": {
+        "off": "Desativado",
+        "voiceIn": "Responder a voz",
+        "always": "Sempre"
+      },
+      "fallback": {
+        "audio": "Enviar como áudio",
+        "text": "Somente texto"
+      }
     },
     "voice": {
       "selectProvider": "Selecionar provedor",

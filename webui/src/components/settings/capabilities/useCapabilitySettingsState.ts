@@ -9,6 +9,10 @@ import {
   networkSafetyFormFromPayload,
 } from "@/components/settings/capabilities/SecuritySettings";
 import {
+  DEFAULT_SPEECH_FORM,
+  speechFormFromPayload,
+} from "@/components/settings/capabilities/SpeechSettings";
+import {
   DEFAULT_TRANSCRIPTION_FORM,
   transcriptionFormFromPayload,
 } from "@/components/settings/capabilities/TranscriptionSettings";
@@ -20,15 +24,17 @@ import type {
   ImageGenerationSettingsUpdate,
   NetworkSafetySettingsUpdate,
   SettingsPayload,
+  SpeechSettingsUpdate,
   TranscriptionSettingsUpdate,
   WebSearchSettingsUpdate,
 } from "@/lib/types";
 
 export function useCapabilitySettingsState(initialSettings: SettingsPayload | null) {
-  const [capabilityErrors, setCapabilityErrors] = useState<Partial<Record<"image" | "voice" | "web" | "safety", string>>>({});
+  const [capabilityErrors, setCapabilityErrors] = useState<Partial<Record<"image" | "voice" | "speech" | "web" | "safety", string>>>({});
   const [webSearchSaving, setWebSearchSaving] = useState(false);
   const [imageGenerationSaving, setImageGenerationSaving] = useState(false);
   const [transcriptionSaving, setTranscriptionSaving] = useState(false);
+  const [speechSaving, setSpeechSaving] = useState(false);
   const [networkSafetySaving, setNetworkSafetySaving] = useState(false);
   const [webSearchForm, setWebSearchForm] = useState<WebSearchSettingsUpdate>(() =>
     initialSettings ? webSearchFormFromPayload(initialSettings) : DEFAULT_WEB_SEARCH_FORM,
@@ -40,6 +46,9 @@ export function useCapabilitySettingsState(initialSettings: SettingsPayload | nu
   );
   const [transcriptionForm, setTranscriptionForm] = useState<TranscriptionSettingsUpdate>(
     () => initialSettings ? transcriptionFormFromPayload(initialSettings) : DEFAULT_TRANSCRIPTION_FORM,
+  );
+  const [speechForm, setSpeechForm] = useState<SpeechSettingsUpdate>(
+    () => initialSettings ? speechFormFromPayload(initialSettings) : DEFAULT_SPEECH_FORM,
   );
   const [networkSafetyForm, setNetworkSafetyForm] = useState<NetworkSafetySettingsUpdate>(() =>
     initialSettings ? networkSafetyFormFromPayload(initialSettings) : DEFAULT_NETWORK_SAFETY_FORM,
@@ -58,12 +67,16 @@ export function useCapabilitySettingsState(initialSettings: SettingsPayload | nu
     setImageGenerationSaving,
     setNetworkSafetyForm,
     setNetworkSafetySaving,
+    setSpeechForm,
+    setSpeechSaving,
     setTranscriptionForm,
     setTranscriptionSaving,
     setWebSearchForm,
     setWebSearchKeyEditing,
     setWebSearchKeyVisible,
     setWebSearchSaving,
+    speechForm,
+    speechSaving,
     transcriptionForm,
     transcriptionSaving,
     webSearchForm,

@@ -11,12 +11,14 @@ import type { ApplySettingsPayload } from "@/components/settings/contracts";
 import {
   updateImageGenerationSettings,
   updateNetworkSafetySettings,
+  updateSpeechSettings,
   updateTranscriptionSettings,
   updateWebSearchSettings,
 } from "@/lib/api";
 import type { NanobotClient } from "@/lib/nanobot-client";
 import type { ImageGenerationSettingsUpdate, SettingsPayload, WebSearchSettingsUpdate } from "@/lib/types";
 import { imageGenerationFormFromPayload } from "@/components/settings/capabilities/ImageGenerationSettings";
+import { speechFormFromPayload } from "@/components/settings/capabilities/SpeechSettings";
 import { transcriptionFormFromPayload } from "@/components/settings/capabilities/TranscriptionSettings";
 import { networkSafetyFormFromPayload } from "@/components/settings/capabilities/SecuritySettings";
 
@@ -42,18 +44,20 @@ export function useCapabilitySettingsActions({
     networkSafetyForm,
     setImageGenerationSaving,
     setNetworkSafetySaving,
+    setSpeechSaving,
     setTranscriptionSaving,
     setWebSearchForm,
     setWebSearchKeyEditing,
     setWebSearchKeyVisible,
     setWebSearchSaving,
+    speechForm,
     transcriptionForm,
     webSearchForm,
     webSearchKeyEditing,
   } = state;
   const latestWebSearchForm = useRef(webSearchForm);
   latestWebSearchForm.current = webSearchForm;
-  const setError = (section: "image" | "voice" | "web" | "safety", message?: string) =>
+  const setError = (section: "image" | "voice" | "speech" | "web" | "safety", message?: string) =>
     state.setCapabilityErrors((prev) => ({ ...prev, [section]: message }));
 
   const persistImageSettings = async (values: ImageGenerationSettingsUpdate) => {
@@ -103,6 +107,24 @@ export function useCapabilitySettingsActions({
       return false;
     } finally {
       setTranscriptionSaving(false);
+    }
+  };
+
+  const saveSpeechSettings = async () => {
+    if (!settings || !Number.isFinite(speechForm.maxChars) || !Number.isFinite(speechForm.speed)) return false;
+    setError("speech");
+    setSpeechSaving(true);
+    try {
+      const payload = await updateSpeechSettings(client, speechForm);
+      applyPayload(payload, { preserveAgentForm: true, preserveCapabilityForms: true });
+      state.setSpeechForm((current) => current === speechForm ? speechFormFromPayload(payload) : current);
+      setError("speech");
+      return true;
+    } catch (err) {
+      setError("speech", (err as Error).message);
+      return false;
+    } finally {
+      setSpeechSaving(false);
     }
   };
 
@@ -197,6 +219,7 @@ export function useCapabilitySettingsActions({
     saveImageGenerationSettings,
     saveImageRequestSettings,
     saveNetworkSafetySettings,
+    saveSpeechSettings,
     saveTranscriptionSettings,
     saveWebSearch,
   };

@@ -17,6 +17,7 @@ import { SkillsCatalogPage, useSkillsCatalogSearch } from "@/components/settings
 import { CatalogSearch, CatalogSectionTransitionContext } from "@/components/settings/shared/CatalogToolbar";
 import { ImageGenerationSettings } from "@/components/settings/capabilities/ImageGenerationSettings";
 import { AdvancedSettings } from "@/components/settings/capabilities/SecuritySettings";
+import { SpeechSettings } from "@/components/settings/capabilities/SpeechSettings";
 import { TranscriptionSettings } from "@/components/settings/capabilities/TranscriptionSettings";
 import { WebSettings } from "@/components/settings/capabilities/WebSettings";
 import {
@@ -159,6 +160,7 @@ export function SettingsPage({
     selectSection: selectSectionNow,
     setLocalPrefs,
     settings,
+    speechDirty,
     t,
     token,
     transcriptionDirty,
@@ -205,6 +207,7 @@ export function SettingsPage({
     ["capabilities", [
       controller.imageEdits,
       controller.transcriptionEdits,
+      controller.speechEdits,
       controller.webEdits,
       controller.runtimeConfigState.editOwner("capabilities"),
     ]],
@@ -347,6 +350,29 @@ export function SettingsPage({
     </RuntimeConfigSettings>
   );
 
+  const renderSpeechSettings = (embedded: boolean): ReactNode => {
+    if (!settings) return null;
+    return (
+      <SpeechSettings
+        editCompletion={controller.speechEdits}
+        error={capabilityState.capabilityErrors.speech}
+        embedded={embedded}
+        token={token}
+        settings={settings}
+        form={capabilityState.speechForm}
+        dirty={speechDirty}
+        saving={capabilityState.speechSaving}
+        onChangeForm={capabilityState.setSpeechForm}
+        onSave={capabilityActions.saveSpeechSettings}
+        onOpenProviders={configureCapabilityProviders}
+        showBrandLogos={localPrefs.brandLogos}
+        onRestart={restartViaSettingsSurface}
+        isRestarting={restartInProgress}
+        requiresRestartPending={sectionPending("voice")}
+      />
+    );
+  };
+
   const renderSettingsSection = (section: SettingsSectionKey, embedded = false): ReactNode => {
     if (!settings) return null;
     switch (section) {
@@ -382,6 +408,13 @@ export function SettingsPage({
               disabled={restartInProgress || capabilityState.transcriptionSaving} initialOpen={activeSection === "voice"}
               onChange={(enabled) => capabilityState.setTranscriptionForm((prev) => ({ ...prev, enabled }))}>
               {renderSection("voice", true)}
+            </SettingsFeature>
+            <SettingsFeature onClose={() => { void controller.speechEdits.commit(); }} title={t("settings.rows.speech")} enabled={capabilityState.speechForm.enabled}
+              error={capabilityState.speechForm.enabled && !settings.speech?.providers.find((provider) => provider.name === capabilityState.speechForm.provider)?.configured
+                ? t("settings.speech.missingCredential") : capabilityState.capabilityErrors.speech}
+              disabled={restartInProgress || capabilityState.speechSaving}
+              onChange={(enabled) => capabilityState.setSpeechForm((prev) => ({ ...prev, enabled }))}>
+              {renderSpeechSettings(true)}
             </SettingsFeature>
             <SettingsFeature targetId="runtime-tools.web.enable"
               openSignal={searchReveal?.featureDialog === "browser" ? searchReveal.nonce : undefined}
@@ -551,8 +584,8 @@ export function SettingsPage({
             </ImageGenerationSettings>
           </div>
         );
-      case "voice":
-        return (
+      case "voice": {
+        const transcription = (
           <TranscriptionSettings
             editCompletion={controller.transcriptionEdits}
             advancedOpenSignal={searchReveal?.featureDialog === "voice" && searchReveal.openAdvanced ? searchReveal.nonce : undefined}
@@ -571,6 +604,14 @@ export function SettingsPage({
             requiresRestartPending={sectionPending("voice")}
           />
         );
+        if (embedded) return transcription;
+        return (
+          <div className="settings-stack">
+            {transcription}
+            {renderSpeechSettings(false)}
+          </div>
+        );
+      }
       case "browser":
         return (
           <div className="settings-stack">

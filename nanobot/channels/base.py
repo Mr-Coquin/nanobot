@@ -79,6 +79,16 @@ class BaseChannel(ABC):
             self.logger.exception("Audio transcription failed")
             return ""
 
+    async def synthesize_speech(self, text: str) -> Path | None:
+        """Synthesize a voice reply with the configured provider. Returns None on failure."""
+        try:
+            from nanobot.audio.speech import synthesize_speech_reply
+
+            return await synthesize_speech_reply(text)
+        except Exception:
+            self.logger.exception("Speech synthesis failed")
+            return None
+
     async def send_command_result(self, msg: OutboundMessage) -> Literal["queued"] | None:
         """Present a command receipt. Buffered adapters return 'queued' and confirm after writing."""
         await self.send(as_text_message(msg))

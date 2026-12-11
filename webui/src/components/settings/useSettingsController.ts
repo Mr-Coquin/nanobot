@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { imageGenerationFormFromPayload } from "@/components/settings/capabilities/ImageGenerationSettings";
 import { networkSafetyFormFromPayload } from "@/components/settings/capabilities/SecuritySettings";
+import { speechFormFromPayload } from "@/components/settings/capabilities/SpeechSettings";
 import { transcriptionFormFromPayload } from "@/components/settings/capabilities/TranscriptionSettings";
 import { useCapabilitySettingsActions } from "@/components/settings/capabilities/useCapabilitySettingsActions";
 import { useCapabilitySettingsState } from "@/components/settings/capabilities/useCapabilitySettingsState";
@@ -101,11 +102,11 @@ export function useSettingsController({
   const capabilityState = useCapabilitySettingsState(initialSettings);
   const {
     imageGenerationForm, networkSafetyForm,
-    setImageGenerationForm, setNetworkSafetyForm, setTranscriptionForm, setWebSearchForm,
-    transcriptionForm, webSearchForm,
+    setImageGenerationForm, setNetworkSafetyForm, setSpeechForm, setTranscriptionForm, setWebSearchForm,
+    speechForm, transcriptionForm, webSearchForm,
   } = capabilityState;
-  const draftsRef = useRef({ form, imageGenerationForm, networkSafetyForm, transcriptionForm, webSearchForm });
-  draftsRef.current = { form, imageGenerationForm, networkSafetyForm, transcriptionForm, webSearchForm };
+  const draftsRef = useRef({ form, imageGenerationForm, networkSafetyForm, speechForm, transcriptionForm, webSearchForm });
+  draftsRef.current = { form, imageGenerationForm, networkSafetyForm, speechForm, transcriptionForm, webSearchForm };
   const systemState = useSystemSettingsState(getToolsCatalog(client, token));
   const featureCatalog = systemState.nanobotFeatures?.features ?? [];
 
@@ -142,6 +143,7 @@ export function useSettingsController({
         setWebSearchForm((prev) => webSearchFormFromPayload(payload, prev));
         setImageGenerationForm(imageGenerationFormFromPayload(payload));
         setTranscriptionForm(transcriptionFormFromPayload(payload));
+        setSpeechForm(speechFormFromPayload(payload));
         setNetworkSafetyForm(networkSafetyFormFromPayload(payload));
       }
       onSettingsChange?.(payload);
@@ -217,6 +219,7 @@ export function useSettingsController({
       preserveAgentForm: current.form !== requestDrafts.form,
       preserveCapabilityForms: current.imageGenerationForm !== requestDrafts.imageGenerationForm ||
         current.networkSafetyForm !== requestDrafts.networkSafetyForm ||
+        current.speechForm !== requestDrafts.speechForm ||
         current.transcriptionForm !== requestDrafts.transcriptionForm || current.webSearchForm !== requestDrafts.webSearchForm,
     });
     setError(null);
@@ -299,6 +302,7 @@ export function useSettingsController({
 
   const imageGenerationDirty = useCapabilityDirty(settings, imageGenerationForm, imageGenerationFormFromPayload);
   const transcriptionDirty = useCapabilityDirty(settings, transcriptionForm, transcriptionFormFromPayload);
+  const speechDirty = useCapabilityDirty(settings, speechForm, speechFormFromPayload);
   const networkSafetyDirty = useCapabilityDirty(settings, networkSafetyForm, networkSafetyFormFromPayload);
 
   const configuredModelProviderOptions = useMemo(
@@ -372,6 +376,7 @@ export function useSettingsController({
       (provider) => provider.name === imageGenerationForm.provider,
     )?.configured));
   const transcriptionEdits = useEditCompletion(transcriptionForm, transcriptionDirty, capabilityActions.saveTranscriptionSettings);
+  const speechEdits = useEditCompletion(speechForm, speechDirty, capabilityActions.saveSpeechSettings);
   const webDraft = settings ? webSearchDraftState(settings, webSearchForm) : null;
   const webEdits = useEditCompletion(webSearchForm, webDraft?.dirty ?? false, capabilityActions.saveWebSearch,
     !webDraft?.missingCredential && (webSearchForm.provider !== "olostep" ||
@@ -386,6 +391,7 @@ export function useSettingsController({
     safetyEdits,
     imageEdits,
     transcriptionEdits,
+    speechEdits,
     webEdits,
     systemState,
     systemActions,
@@ -405,6 +411,7 @@ export function useSettingsController({
     selectSection,
     setLocalPrefs,
     settings,
+    speechDirty,
     t,
     token,
     transcriptionDirty,

@@ -786,6 +786,7 @@
       "memory": "זיכרון"
     },
     "sections": {
+      "voiceReplies": "תשובות קוליות",
       "interface": "ממשק",
       "ai": "בינה מלאכותית",
       "system": "מערכת",
@@ -914,6 +915,17 @@
       "large": "גדול"
     },
     "rows": {
+      "speech": "תשובות קוליות",
+      "speechMode": "מצב תשובה",
+      "speechProvider": "ספק",
+      "speechProviderStatus": "מצב הגדרה",
+      "speechModel": "מודל",
+      "speechVoice": "קול",
+      "speechFormat": "תבנית שמע",
+      "speechMaxChars": "מספר תווים מרבי",
+      "speechSendText": "שלח גם טקסט",
+      "speechFallback": "אם הקול אינו זמין",
+      "speechSpeed": "מהירות",
       "theme": "ערכת נושא",
       "language": "שפה",
       "provider": "ספק",
@@ -959,6 +971,13 @@
       "streamingText": "טקסט זורם"
     },
     "help": {
+      "speech": "הקרא את תשובת הסוכן כהודעה קולית. הודעות קוליות של Telegram נתמכות תחילה.",
+      "speechMode": "«השב לקול» מקריא את התשובה רק אם ההודעה שהתקבלה הייתה קולית. «תמיד» מקריא כל תשובה.",
+      "speechProviderStatus": "מפתחות API נשמרים אצל הספקים, לא בהגדרות הקול.",
+      "speechModel": "השאר את מודל ברירת המחדל אלא אם הספק שלך דורש מזהה מודל מסוים.",
+      "speechVoice": "בחר קול מהרשימה, או הקלד מזהה קול שהספק שלך תומך בו.",
+      "speechSendText": "כבוי, רק ההודעה הקולית נשלחת. כאשר ההזרמה פעילה, תשובת הטקסט עדיין נמסרת.",
+      "speechFallback": "כאשר לא ניתן להפיק הודעה קולית, שלח את השמע כקובץ או חזור לטקסט בלבד.",
       "codeWrap": "גלישת שורות קוד ארוכות לקריאה נוחה.",
       "browserNotifications": "קבלת התראות על מצב המשימות כשהדף ברקע.",
       "notificationReplyPreview": "תוכן התשובה עשוי להופיע במסך הנעילה.",
@@ -1186,6 +1205,7 @@
       }
     },
     "overview": {
+      "voiceReplies": "תשובות קוליות",
       "model": "מודל נוכחי",
       "webSearch": "חיפוש באינטרנט",
       "imageGeneration": "יצירת תמונות",
@@ -1765,6 +1785,30 @@
       "missingEnvironment": "חסרים משתני סביבה",
       "rawInstructionsEmpty": "תוכן קובץ המיומנות אינו זמין.",
       "detailDescription": "פרטים עבור {{name}}."
+    },
+    "speech": {
+      "selectProvider": "בחר ספק",
+      "configureProvider": "הגדר ספק",
+      "selectVoice": "בחר קול",
+      "searchVoices": "חפש או הקלד מזהה קול",
+      "typeVoiceId": "הקלד את מזהה הקול שספק זה תומך בו.",
+      "preview": "תצוגה מקדימה",
+      "previewing": "מנגן...",
+      "previewFailed": "לא ניתן לנגן את התצוגה המקדימה הקולית.",
+      "previewSample": "שלום! זוהי תצוגה מקדימה של הקול שנבחר.",
+      "allLanguages": "כל השפות",
+      "loadingVoices": "טוען קולות...",
+      "useTypedId": "השתמש במזהה שהוקלד",
+      "missingCredential": "הגדר ספק זה לפני הפעלת תשובות קוליות.",
+      "mode": {
+        "off": "כבוי",
+        "voiceIn": "השב לקול",
+        "always": "תמיד"
+      },
+      "fallback": {
+        "audio": "שלח כשמע",
+        "text": "טקסט בלבד"
+      }
     },
     "voice": {
       "selectProvider": "בחירת ספק",

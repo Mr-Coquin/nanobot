@@ -958,6 +958,7 @@ export interface SettingsPayload extends RestartState {
       default_api_base?: string | null;
     }>;
   };
+  speech?: SpeechSettingsPayload;
   runtime: {
     config_path: string;
     workspace_path: string;
@@ -1498,6 +1499,65 @@ export interface TranscriptionSettingsUpdate {
   language: string;
   maxDurationSec: number;
   maxUploadMb: number;
+}
+
+export type SpeechMode = "off" | "voice-in" | "always";
+export type SpeechFormat = "opus" | "mp3" | "wav" | "aac" | "flac" | "pcm";
+export type SpeechFallback = "audio" | "text";
+
+export interface SpeechProviderRow {
+  name: string;
+  label: string;
+  configured: boolean;
+  api_key_hint?: string | null;
+  api_base?: string | null;
+  default_api_base?: string | null;
+  default_model?: string | null;
+  default_voice?: string | null;
+}
+
+export interface SpeechSettingsPayload {
+  enabled: boolean;
+  mode: SpeechMode;
+  provider: string;
+  provider_configured: boolean;
+  model: string | null;
+  voice: string | null;
+  format: SpeechFormat;
+  max_chars: number;
+  send_text: boolean;
+  fallback: SpeechFallback;
+  speed: number;
+  default_model?: string | null;
+  default_voice?: string | null;
+  providers: SpeechProviderRow[];
+}
+
+export interface SpeechSettingsUpdate {
+  enabled: boolean;
+  mode: SpeechMode;
+  provider: string;
+  model: string;
+  voice: string;
+  format: SpeechFormat;
+  maxChars: number;
+  sendText: boolean;
+  fallback: SpeechFallback;
+  speed: number;
+}
+
+export interface SpeechVoice {
+  id: string;
+  name: string;
+  language?: string;
+  description?: string;
+  /** Model that owns this voice; selecting the voice also selects the model. */
+  model?: string;
+}
+
+export interface SpeechVoicesPayload {
+  provider: string;
+  voices: SpeechVoice[];
 }
 
 /**

@@ -37,7 +37,7 @@ from nanobot.channels.telegram.runtime import (
 from nanobot.command_copy import command_text
 from nanobot.config.live_settings import SettingsStore
 from nanobot.config.network import NetworkConfig
-from nanobot.config.schema import AgentDefaults
+from nanobot.config.schema import AgentDefaults, Config
 from nanobot.events import ContextCompactionEvent
 from nanobot.providers.base import LLMResponse
 
@@ -2742,3 +2742,150 @@ async def test_compaction_notice_delivery_and_tracking() -> None:
         chat_id=999, message_id=101, text="Context compacted.",
     )
     assert channel._compaction_notices == {("999", "c2"): 202}
+
+
+def _patch_speech(
+    monkeypatch, tmp_path, *, enabled=True, mode="voice-in", send_text=True,
+    audio_bytes=b"OggS-voice", ext=".ogg",
+):
+    """Point the channel at a speech config and a stubbed synthesizer."""
+    cfg = Config()
+    cfg.speech.enabled = enabled
+    cfg.speech.mode = mode
+    cfg.speech.send_text = send_text
+    cfg.speech.provider = "openai"
+    cfg.providers.openai.api_key = "sk-test"
+    monkeypatch.setattr("nanobot.channels.telegram.runtime.load_config", lambda: cfg)
+    audio_file = tmp_path / f"reply{ext}"
+    audio_file.write_bytes(audio_bytes)
+    synth = AsyncMock(return_value=audio_file)
+    monkeypatch.setattr("nanobot.audio.speech.synthesize_speech_reply", synth)
+    return synth, audio_file
+
+
+@pytest.mark.asyncio
+async def test_voice_reply_voice_in_speaks_and_keeps_text(monkeypatch, tmp_path) -> None:
+    synth, audio_file = _patch_speech(monkeypatch, tmp_path, mode="voice-in")
+    channel = _make_channel()
+    await channel.send(OutboundMessage(
+        channel="telegram", chat_id="123", content="Hello there.",
+        metadata={"_voice_input": True},
+    ))
+    synth.assert_awaited_once()
+    assert channel._app.bot.sent_media == [{
+        "kind": "voice", "chat_id": 123, "reply_parameters": None,
+        "voice": b"OggS-voice", "filename": "reply.ogg",
+    }]
+    assert channel._app.bot.sent_messages[0]["text"] == "Hello there."
+    assert not audio_file.exists()  # temp file cleaned up after send
+
+
+@pytest.mark.asyncio
+async def test_voice_reply_voice_in_silent_for_typed_input(monkeypatch, tmp_path) -> None:
+    synth, _ = _patch_speech(monkeypatch, tmp_path, mode="voice-in")
+    channel = _make_channel()
+    await channel.send(OutboundMessage(
+        channel="telegram", chat_id="123", content="Typed question.", metadata={},
+    ))
+    synth.assert_not_awaited()
+    assert channel._app.bot.sent_media == []
+    assert channel._app.bot.sent_messages[0]["text"] == "Typed question."
+
+
+@pytest.mark.asyncio
+async def test_voice_reply_always_mode_ignores_voice_flag(monkeypatch, tmp_path) -> None:
+    synth, _ = _patch_speech(monkeypatch, tmp_path, mode="always")
+    channel = _make_channel()
+    await channel.send(OutboundMessage(
+        channel="telegram", chat_id="123", content="Hello.", metadata={},
+    ))
+    synth.assert_awaited_once()
+    assert channel._app.bot.sent_media[0]["kind"] == "voice"
+
+
+@pytest.mark.asyncio
+async def test_voice_reply_disabled_or_failed_falls_back_to_text(monkeypatch, tmp_path) -> None:
+    # Disabled: no synthesis attempted.
+    synth, _ = _patch_speech(monkeypatch, tmp_path, enabled=False)
+    channel = _make_channel()
+    await channel.send(OutboundMessage(
+        channel="telegram", chat_id="123", content="Hello.", metadata={"_voice_input": True},
+    ))
+    synth.assert_not_awaited()
+    assert channel._app.bot.sent_media == []
+    assert channel._app.bot.sent_messages[0]["text"] == "Hello."
+
+    # Synthesis returns None (unconfigured/provider error): text only.
+    synth, _ = _patch_speech(monkeypatch, tmp_path, mode="always")
+    synth.return_value = None
+    channel = _make_channel()
+    await channel.send(OutboundMessage(
+        channel="telegram", chat_id="123", content="Hello.", metadata={"_voice_input": True},
+    ))
+    assert channel._app.bot.sent_media == []
+    assert channel._app.bot.sent_messages[0]["text"] == "Hello."
+
+
+@pytest.mark.asyncio
+async def test_voice_reply_send_text_false_suppresses_text(monkeypatch, tmp_path) -> None:
+    _, _ = _patch_speech(monkeypatch, tmp_path, mode="always", send_text=False)
+    channel = _make_channel()
+    await channel.send(OutboundMessage(
+        channel="telegram", chat_id="123", content="Hello.", metadata={"_voice_input": True},
+    ))
+    assert channel._app.bot.sent_media[0]["kind"] == "voice"
+    assert channel._app.bot.sent_messages == []
+
+
+@pytest.mark.asyncio
+async def test_voice_reply_mp3_fallback_sends_audio_card(monkeypatch, tmp_path) -> None:
+    _, _ = _patch_speech(monkeypatch, tmp_path, mode="always", audio_bytes=b"ID3mp3", ext=".mp3")
+    channel = _make_channel()
+    await channel.send(OutboundMessage(
+        channel="telegram", chat_id="123", content="Hello.", metadata={"_voice_input": True},
+    ))
+    assert channel._app.bot.sent_media[0]["kind"] == "audio"
+    assert channel._app.bot.sent_media[0]["audio"] == b"ID3mp3"
+
+
+@pytest.mark.asyncio
+async def test_voice_reply_skips_progress_events(monkeypatch, tmp_path) -> None:
+    synth, _ = _patch_speech(monkeypatch, tmp_path, mode="always")
+    channel = _make_channel()
+    await channel.send(outbound_message_for_event(
+        channel="telegram", chat_id="123",
+        event=ProgressEvent(tool_hint=True, content="searching…"),
+        metadata={"_voice_input": True},
+    ))
+    synth.assert_not_awaited()
+    assert channel._app.bot.sent_media == []
+
+
+@pytest.mark.asyncio
+async def test_voice_reply_streaming_seam_speaks_once(monkeypatch, tmp_path) -> None:
+    synth, _ = _patch_speech(monkeypatch, tmp_path, mode="always")
+    channel = _make_channel(rich_messages=True, stream_edit_interval=0.1)
+    channel._app.bot.do_api_request = AsyncMock(return_value=True)
+    meta = {"is_group": False, "_voice_input": True}
+    await channel.send_delta("123", "Hello ", meta, stream_id="s:0")
+    channel._stream_bufs["123"].last_edit = 0.0
+    await channel.send_delta("123", "world.", meta, stream_id="s:0")
+    await channel.send_delta("123", "", meta, stream_id="s:0", stream_end=True)
+    synth.assert_awaited_once()
+    assert synth.await_args.args[0] == "Hello world."
+    assert channel._app.bot.sent_media[0]["kind"] == "voice"
+    assert "123" not in channel._stream_bufs
+
+
+def test_inbound_voice_flag_minted_only_for_voice_messages() -> None:
+    user = SimpleNamespace(id=1, username="alice", first_name="Alice", language_code="en")
+    voice_msg = SimpleNamespace(
+        message_id=1, chat=SimpleNamespace(type="private", is_forum=False),
+        voice=SimpleNamespace(file_id="v"), message_thread_id=None, reply_to_message=None,
+    )
+    text_msg = SimpleNamespace(
+        message_id=2, chat=SimpleNamespace(type="private", is_forum=False),
+        voice=None, message_thread_id=None, reply_to_message=None,
+    )
+    assert TelegramChannel._build_message_metadata(voice_msg, user)["_voice_input"] is True
+    assert "_voice_input" not in TelegramChannel._build_message_metadata(text_msg, user)
