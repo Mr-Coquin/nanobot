@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { FilePreviewPanelView, type FilePreviewPanelState } from "@/components/FilePreviewPanelView";
-import { ApiError, fetchFilePreview } from "@/lib/api";
+import { useCallback, useEffect, useState } from "react";
+import { FilePreviewPanelView } from "@/components/FilePreviewPanelView";
+import { useFilePreviewLoad } from "@/hooks/useFilePreviewLoad";
 import type { FilePreviewPayload } from "@/lib/types";
 
 interface FilePreviewPanelProps {
@@ -22,49 +22,16 @@ export function FilePreviewPanel({
   onOpenFilePreview,
   onResolvePath,
 }: FilePreviewPanelProps) {
-  const [state, setState] = useState<FilePreviewPanelState>(() => initialPreview
-    ? { status: "ready", payload: initialPreview } : { status: "loading" });
+  const loaded = useFilePreviewLoad({ sessionKey, path, token, loadPreview, initialPreview, onResolvePath });
   const [imageOpen, setImageOpen] = useState(false);
-  // Cache aging must not restart an already open preview on unrelated rerenders.
-  const initialPreviewRef = useRef(initialPreview);
-  initialPreviewRef.current = initialPreview;
-  // Credential renewal is not a new file selection. Read the current token only
-  // when a session/path/loader change actually starts another request.
-  const tokenRef = useRef(token);
-  tokenRef.current = token;
-  const onResolvePathRef = useRef(onResolvePath);
-  onResolvePathRef.current = onResolvePath;
-
+  const [imageFailed, setImageFailed] = useState(false);
   useEffect(() => {
-    let cancelled = false;
     setImageOpen(false);
-    const cached = initialPreviewRef.current;
-    setState(previous => cached
-      ? (previous.status === "ready" && previous.payload === cached ? previous : { status: "ready", payload: cached })
-      : (previous.status === "loading" ? previous : { status: "loading" }));
-    (loadPreview?.(path) ?? fetchFilePreview(tokenRef.current, sessionKey, path))
-      .then((payload) => {
-        if (cancelled) return;
-        setState(previous => previous.status === "ready" && previous.payload === payload
-          ? previous : { status: "ready", payload });
-        onResolvePathRef.current?.(path, payload.path);
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) setState({ status: "error",
-          ...(error instanceof ApiError ? {
-            message: error.message,
-            code: error.code,
-            downloadUrl: error.downloadUrl ?? undefined,
-            routeMissing: error.status === 404 && /API route not found/i.test(error.message),
-          } : {}),
-        });
-      });
-    return () => {
-      cancelled = true;
-    };
+    setImageFailed(false);
   }, [path, sessionKey, loadPreview]);
 
-  const reportImageError = useCallback(() => setState({ status: "error" }), []);
+  const reportImageError = useCallback(() => setImageFailed(true), []);
+  const state = imageFailed ? { status: "error" as const } : loaded;
   return <FilePreviewPanelView key={`${sessionKey}:${path}`} path={path} state={state} imageOpen={imageOpen}
     onOpenFilePreview={onOpenFilePreview}
     onImageOpenChange={setImageOpen} onImageError={reportImageError} />;

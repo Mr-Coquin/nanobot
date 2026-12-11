@@ -705,7 +705,7 @@ describe("ThreadShell", () => {
         expect(notice.closest('[data-toast-viewport="thread"]')).not.toBeNull();
         expect(editor).not.toHaveAttribute("aria-invalid", "true");
         expect(editor).toHaveValue(text);
-        expect(screen.getByRole("button", { name: "notes.pdf" })).toBeVisible();
+        expect(screen.getByRole("button", { name: "Preview notes.pdf" })).toBeVisible();
       }
       await resetThreadSubtest();
     }
@@ -1639,6 +1639,57 @@ describe("ThreadShell", () => {
       expect(screen.queryByText("failed to read file"), kind).not.toBeInTheDocument();
       await resetThreadSubtest();
     }
+  });
+
+  it("opens PDF and Office documents in a fit-width dialog while text files keep the side panel", async () => {
+    await preloadMarkdownText();
+    const client = makeClient();
+    const chatId = "doc-preview";
+    const pdfPayload = {
+      kind: "pdf", path: "/workspace/reports/report.pdf", display_path: "reports/report.pdf",
+      project_path: "/workspace", size: 16, mime_type: "application/pdf",
+      data_url: `data:application/pdf;base64,${btoa("%PDF-1.4 inline")}`, download_url: "/api/media/sig/report",
+    };
+    const textPayload = {
+      path: "/workspace/reports/notes.md", display_path: "reports/notes.md", project_path: "/workspace",
+      size: 7, language: "markdown", content: "# Notes", truncated: false,
+    };
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: vi.fn(() => "blob:pdf-test") });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes(`websocket%3A${chatId}/webui-thread`)) {
+        return Promise.resolve(httpJson(transcriptFromSimpleMessages([
+          { role: "assistant", content: "Files: `reports/report.pdf`, `reports/report.docx`, and `reports/notes.md`" },
+        ])));
+      }
+      if (url.includes("/document-preview?")) {
+        const name = url.includes("report.docx") ? "report.docx" : "report.pdf";
+        return Promise.resolve(httpJson({ ...pdfPayload, path: `/workspace/reports/${name}`, display_path: `reports/${name}` }));
+      }
+      if (url.includes("probe=1")) return Promise.resolve(httpJson({ available: true }));
+      if (url.includes("/file-preview?")) return Promise.resolve(httpJson(textPayload));
+      return Promise.resolve({ ok: false, status: 404, json: async () => ({}) });
+    }));
+    render(wrap(client, <ThreadShell session={session(chatId)} title="Document preview" onToggleSidebar={() => {}} />));
+
+    fireEvent.click(await screen.findByRole("button", { name: "reports/report.pdf" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByTitle("Document preview")).toHaveAttribute("src", "blob:pdf-test#view=FitH");
+    expect(screen.queryByTestId("preview-pane")).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "Download report.pdf" })).toHaveAttribute("href", "/api/media/sig/report");
+
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: "reports/notes.md" }));
+    expect(await screen.findByTestId("preview-pane")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "reports/report.docx" }));
+    const officeDialog = await screen.findByRole("dialog", { name: "report.docx" });
+    expect(await within(officeDialog).findByTitle("Document preview")).toHaveAttribute("src", "blob:pdf-test#view=FitH");
+    await resetThreadSubtest();
   });
 
   it("allows copying an automation reply before turn_end, keeps title static, and waits for parent settings with failure retry", async () => {

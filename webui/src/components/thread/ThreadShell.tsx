@@ -8,6 +8,7 @@ import { composerUsageSnapshots, type ComposerUsageSnapshot } from "@/lib/model-
 
 import { FilePreviewAvailabilityProvider } from "@/components/FilePreviewAvailabilityContext";
 import { LinkPreviewProvider } from "@/components/LinkPreview";
+import { DocumentPreviewDialog } from "@/components/DocumentPreviewDialog";
 import { FilePreviewPanel } from "@/components/FilePreviewPanel";
 import { PreviewPane } from "@/components/PreviewPane";
 import { FileActionsProvider } from "@/components/FileActions";
@@ -71,7 +72,7 @@ import {
   listSlashCommands,
   type SearchMessageTarget,
 } from "@/lib/api";
-import { isDocumentPreviewPath } from "@/lib/media";
+import { documentPreviewKind, isDocumentPreviewPath } from "@/lib/media";
 import {
   CLI_APPS_CHANGED_EVENT,
   installedCliAppsFromPayload,
@@ -533,6 +534,9 @@ function ThreadShellContent({
   const activePreview = (contextSidebarOpen || subagentSidebarOpen) ? undefined : visiblePreview.tabs.find((tab) => tab.id === visiblePreview.activeId);
   const previewOpen = Boolean(activePreview);
   const sidebarOpen = previewOpen || contextSidebarOpen || subagentSidebarOpen;
+  const [documentPreviewPath, setDocumentPreviewPath] = useState<string | null>(null);
+  // A document dialog belongs to one session; drop it when the active session changes.
+  useEffect(() => { setDocumentPreviewPath(null); }, [previewSessionKey]);
   const [localComposerHost, setLocalComposerHost] = useState<HTMLDivElement | null>(null);
   const [composerMount] = useState(() => document.createElement("div"));
   const inlineComposer = composerPortalTarget === undefined || (!multiplePanes && sidebarOpen && composerActive);
@@ -1372,12 +1376,17 @@ function ThreadShellContent({
   }, [cancelPreviewResize]);
 
   const handleOpenFilePreview = useCallback((path: string) => {
+    // PDF and Office documents open in a large modal; other files keep the side panel.
+    if (documentPreviewKind(path)) {
+      if (previewSessionKey) setDocumentPreviewPath(path);
+      return;
+    }
     setContextSidebarOpen(false);
     setSubagentSidebarOpen(false);
     setSubagentDismissToken((token) => token + 1);
     cancelPreviewClose();
     openFile(path);
-  }, [cancelPreviewClose, openFile]);
+  }, [cancelPreviewClose, openFile, previewSessionKey]);
 
   const handleContextSidebarOpenChange = useCallback((open: boolean) => {
     if (open) {
@@ -1950,6 +1959,17 @@ function ThreadShellContent({
         </PreviewPane>
         </FileActionsProvider>
         </ToastProvider>
+      ) : null}
+      {documentPreviewPath && previewSessionKey ? (
+        <DocumentPreviewDialog
+          key={`${previewSessionKey}:${documentPreviewPath}`}
+          sessionKey={previewSessionKey}
+          path={documentPreviewPath}
+          token={token}
+          loadPreview={filePreviews.load}
+          initialPreview={filePreviews.peek(documentPreviewPath)}
+          onClose={() => setDocumentPreviewPath(null)}
+        />
       ) : null}
     </section>
     </SubagentTasksProvider>
