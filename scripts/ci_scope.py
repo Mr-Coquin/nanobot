@@ -46,7 +46,7 @@ RULES = (
     (("render.yaml",), PYTHON, "Render Blueprint startup contract"),
     (("Dockerfile", "Dockerfile.*", ".dockerignore", "docker-compose*.yml", "entrypoint.sh",
       "render-config.json", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md",
-      "tests/test_docker*", "scripts/docker_compose_smoke.py", "scripts/docker_upgrade_smoke.py"), DOCKER, "Docker input or acceptance"),
+      "tests/test_docker*", "scripts/docker_system_tools.sh", "scripts/docker_compose_smoke.py", "scripts/docker_upgrade_smoke.py"), DOCKER, "Docker input or acceptance"),
     # Shared fixture consumers live in tests/webui and webui/src/tests; the
     # SQLite migration and release-trust fixtures have separate Python owners.
     (("tests/webui/fixtures/runtime-config-keys.json",), PYTHON | WEBUI,

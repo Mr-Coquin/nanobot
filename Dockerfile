@@ -16,6 +16,12 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates curl git bubblewrap openssh-client libmagic1 && \
     rm -rf /var/lib/apt/lists/*
 
+# Optional system tools for the agent's shell, for example
+# NANOBOT_SYSTEM_TOOLS=browser,office. Empty installs nothing.
+ARG NANOBOT_SYSTEM_TOOLS=
+COPY scripts/docker_system_tools.sh /tmp/docker_system_tools.sh
+RUN sh /tmp/docker_system_tools.sh "$NANOBOT_SYSTEM_TOOLS" && rm /tmp/docker_system_tools.sh
+
 WORKDIR /app
 
 # Keep the runtime environment writable by the non-root nanobot user. Enabled
