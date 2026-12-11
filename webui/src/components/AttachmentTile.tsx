@@ -4,6 +4,7 @@ import { Download } from "@/icons";
 
 import { cn } from "@/lib/utils";
 import type { LinkedAttachment } from "@/lib/inline-attachments";
+import { isDocumentPreviewPath } from "@/lib/media";
 import type { UIMediaAttachment } from "@/lib/types";
 import { ImageThumbnail } from "@/components/ImageGallery";
 import { ImageLightbox } from "@/components/ImageLightbox";
@@ -19,9 +20,10 @@ interface AttachmentTileProps {
   pending?: boolean;
   edgeState?: PendingEdgeState;
   onSealEnd?: () => void;
+  onOpenFilePreview?: (path: string) => void;
 }
 
-export function AttachmentTile({ attachment, className, inline = false, variant = "default", pending = false, edgeState = "solid", onSealEnd }: AttachmentTileProps) {
+export function AttachmentTile({ attachment, className, inline = false, variant = "default", pending = false, edgeState = "solid", onSealEnd, onOpenFilePreview }: AttachmentTileProps) {
   const { t } = useTranslation();
   const videoUrl = attachment.url;
   const [failedUrl, setFailedUrl] = useState<string | undefined>(undefined);
@@ -79,9 +81,14 @@ export function AttachmentTile({ attachment, className, inline = false, variant 
     className={cn(attachmentCardActionClassName, "text-muted-foreground hover:text-foreground")}>
     <Download aria-hidden className="size-4" />
   </a> : undefined;
+  const previewTarget = attachment.url || attachment.name || "";
+  const canPreview = isCompact && available && !!onOpenFilePreview
+    && (isDocumentPreviewPath(attachment.name || "") || isDocumentPreviewPath(previewTarget));
+  const openPreview = canPreview ? () => onOpenFilePreview?.(previewTarget) : undefined;
 
   return <span data-file-attachment className={cn("not-prose inline-flex max-w-full shrink-0 flex-col gap-1 align-top", isCompact ? "w-44" : "w-24", className)}>
-    <AttachmentCard buttonId={attachment.referenceId} name={name} description={status} action={download} edgeState={edgeState} layout={isCompact ? "compact" : "square"} onSealEnd={onSealEnd}>
+    <AttachmentCard buttonId={attachment.referenceId} name={name} description={status} action={download} edgeState={edgeState} layout={isCompact ? "compact" : "square"} onSealEnd={onSealEnd}
+      onOpen={openPreview} openLabel={canPreview ? t("filePreview.document.open", { name }) : undefined}>
       <AttachmentTypeFace name={filePath} kind={attachment.kind} layout={isCompact ? "compact" : "square"} displayName={name} />
     </AttachmentCard>
     {status ? <span className="break-words text-center text-[11px] leading-4 text-muted-foreground">{status}</span> : null}

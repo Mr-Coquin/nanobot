@@ -1835,6 +1835,7 @@ interface FilePreviewMetadata {
 export type FilePreviewPayload = FilePreviewMetadata & (
   | { kind?: "text"; language: string; content: string; truncated: boolean }
   | { kind: "image"; mime_type: string; data_url: string }
+  | { kind: "pdf"; mime_type: string; data_url: string; download_url?: string | null }
 );
 
 export type Outbound =

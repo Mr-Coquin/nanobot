@@ -52,6 +52,7 @@ from nanobot.webui.channel_history import (
     has_public_channel_history,
     read_channel_history,
 )
+from nanobot.webui.document_preview import document_preview_payload
 from nanobot.webui.file_preview import (
     WebUIFilePreviewError,
     file_preview_availability_payload,
@@ -223,6 +224,7 @@ _SESSION_TRACE_DETAIL_RE = re.compile(r"^/api/sessions/([^/]+)/webui-thread/trac
 _SESSION_WEBUI_THREAD_RE = re.compile(r"^/api/sessions/([^/]+)/webui-thread$")
 _SESSION_CONTEXT_RE = re.compile(r"^/api/sessions/([^/]+)/context$")
 _SESSION_FILE_PREVIEW_RE = re.compile(r"^/api/sessions/([^/]+)/file-preview$")
+_SESSION_DOCUMENT_PREVIEW_RE = re.compile(r"^/api/sessions/([^/]+)/document-preview$")
 _SESSION_AUTOMATIONS_RE = re.compile(r"^/api/sessions/([^/]+)/automations$")
 _SESSION_SUBAGENT_THREAD_RE = re.compile(r"^/api/sessions/([^/]+)/subagents/([^/]+)/webui-thread$")
 _SESSION_SUBAGENTS_RE = re.compile(r"^/api/sessions/([^/]+)/subagents$")
@@ -859,6 +861,10 @@ class GatewayHTTPHandler:
         if m:
             return await asyncio.to_thread(self._handle_file_preview, request, m.group(1))
 
+        m = _SESSION_DOCUMENT_PREVIEW_RE.match(got)
+        if m:
+            return await self._handle_document_preview(request, m.group(1))
+
         m = _SESSION_AUTOMATIONS_RE.match(got)
         if m:
             return await asyncio.to_thread(self._handle_session_automations, request, m.group(1))
@@ -1393,6 +1399,34 @@ class GatewayHTTPHandler:
             if is_probe and not metadata_only and e.status in {400, 403, 404, 413, 415}:
                 return _http_json_response({"available": False}, extra_headers=_NO_STORE_HEADERS)
             return _http_error(e.status, e.message)
+        return _http_json_response(
+            payload,
+            accept_encoding=_combined_list_header(request.headers, "Accept-Encoding"),
+            extra_headers=_NO_STORE_HEADERS,
+        )
+
+    async def _handle_document_preview(self, request: WsRequest, key: str) -> Response:
+        decoded_key = self._authorize_websocket_session(request, key)
+        if isinstance(decoded_key, Response):
+            return decoded_key
+        path = _query_first(_parse_query(request.path), "path")
+        try:
+            scope = await asyncio.to_thread(self.workspaces.scope_for_session_key, decoded_key)
+            payload = await document_preview_payload(
+                path,
+                scope=scope,
+                resolve_media=lambda ref: self.media.resolve_media_reference(
+                    ref, scope_for_session=self._media_scope_for_session,
+                ),
+                sign_download=self.media.sign_or_stage_media_path,
+            )
+        except WebUIFilePreviewError as e:
+            data: dict[str, Any] = {"error": e.message}
+            if e.code:
+                data["code"] = e.code
+            if e.download_url:
+                data["download_url"] = e.download_url
+            return _http_json_response(data, status=e.status, extra_headers=_NO_STORE_HEADERS)
         return _http_json_response(
             payload,
             accept_encoding=_combined_list_header(request.headers, "Accept-Encoding"),

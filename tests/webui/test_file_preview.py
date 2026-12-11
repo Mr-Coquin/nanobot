@@ -9,6 +9,7 @@ from nanobot.webui.file_preview import (
     file_preview_availability_payload,
     file_preview_payload,
     file_reference_payload,
+    is_document_preview_path,
 )
 
 PNG = base64.b64decode(
@@ -170,9 +171,14 @@ def test_text_active_content_truncation_and_binary_rejection(tmp_path: Path) -> 
             file_preview_payload(name, scope=scope)
         assert preview_err.value.status == 415, f"name={name}"
 
-        with pytest.raises(WebUIFilePreviewError) as probe_err:
-            file_preview_availability_payload(name, scope=scope)
-        assert probe_err.value.status == 415, f"name={name}"
+        if is_document_preview_path(name):
+            # PDF and Office documents render through the dedicated document
+            # endpoint, so the availability probe reports them as previewable.
+            assert file_preview_availability_payload(name, scope=scope) == {"available": True}
+        else:
+            with pytest.raises(WebUIFilePreviewError) as probe_err:
+                file_preview_availability_payload(name, scope=scope)
+            assert probe_err.value.status == 415, f"name={name}"
 
     # UTF-8 text with ANSI escape sequences is accepted as text.
     log_dir = tmp_path / "log"

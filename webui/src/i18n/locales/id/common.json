@@ -2509,7 +2509,17 @@
     "failed": "Tidak dapat mempratinjau file ini.",
     "routeMissing": "Pratinjau file memerlukan gateway terbaru. Mulai ulang nanobot gateway lalu coba lagi.",
     "resize": "Ubah ukuran pratinjau file",
-    "truncated": "Pratinjau dipotong karena file ini besar."
+    "truncated": "Pratinjau dipotong karena file ini besar.",
+    "document": {
+      "converting": "Mengonversi dokumen untuk pratinjau",
+      "converterMissing": "Pratinjau dokumen ini memerlukan LibreOffice di server. Instal di host, atau buat image Docker dengan NANOBOT_SYSTEM_TOOLS=office.",
+      "conversionFailed": "Dokumen ini tidak dapat dikonversi untuk pratinjau. Unduh untuk membukanya di perangkat Anda.",
+      "conversionTimeout": "Konversi dokumen habis waktu. Unduh untuk membukanya di perangkat Anda.",
+      "download": "Unduh dokumen",
+      "openInNewTab": "Buka di tab baru",
+      "viewerAria": "Pratinjau dokumen",
+      "open": "Pratinjau {{name}}"
+    }
   },
   "code": {
     "fallbackLanguage": "kode",

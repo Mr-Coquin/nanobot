@@ -2509,7 +2509,17 @@
     "failed": "Could not preview this file.",
     "routeMissing": "File preview needs the latest gateway. Restart nanobot gateway and try again.",
     "resize": "Resize file preview",
-    "truncated": "Preview is truncated because this file is large."
+    "truncated": "Preview is truncated because this file is large.",
+    "document": {
+      "converting": "Converting document for preview",
+      "converterMissing": "Previewing this document needs LibreOffice on the server. Install it on the host, or build the Docker image with NANOBOT_SYSTEM_TOOLS=office.",
+      "conversionFailed": "This document could not be converted for preview. Download it to open on your device.",
+      "conversionTimeout": "Document conversion timed out. Download it to open on your device.",
+      "download": "Download document",
+      "openInNewTab": "Open in new tab",
+      "viewerAria": "Document preview",
+      "open": "Preview {{name}}"
+    }
   },
   "code": {
     "fallbackLanguage": "code",

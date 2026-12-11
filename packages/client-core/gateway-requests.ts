@@ -16,7 +16,7 @@ export type GatewayReply =
   | { event: "transcription_result"; request_id: string; text: string }
   | { event: "transcription_error"; request_id?: string; detail?: string; provider?: string }
   | { event: "webui_response"; request_id: string; ok: true; result: unknown }
-  | { event: "webui_response"; request_id: string; ok: false; error: { status: number; message: string } };
+  | { event: "webui_response"; request_id: string; ok: false; error: { status: number; message: string; code?: string; download_url?: string } };
 
 interface RequestHost {
   /** Generate a fresh, globally unique ID, including across reconnects. */
@@ -27,8 +27,13 @@ interface RequestHost {
 }
 
 class WebUIMutationError extends Error {
-  constructor(readonly status: number, message: string) {
+  readonly code?: string;
+  readonly downloadUrl?: string | null;
+
+  constructor(readonly status: number, message: string, code?: string, downloadUrl?: string | null) {
     super(message);
+    this.code = code;
+    this.downloadUrl = downloadUrl;
     this.name = "WebUIMutationError";
   }
 }
@@ -175,6 +180,8 @@ export class GatewayRequests {
       else this.finish(id, new WebUIMutationError(
         Number.isFinite(reply.error?.status) ? reply.error.status : 500,
         reply.error?.message || "WebUI mutation failed",
+        reply.error?.code,
+        reply.error?.download_url ?? null,
       ));
     } else if (pending.kind === "audio") {
       if (reply.event === "transcription_result") this.finish(id, undefined, reply.text);

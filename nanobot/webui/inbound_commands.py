@@ -56,6 +56,7 @@ from nanobot.utils.prompt_templates import render_template
 from nanobot.webui.active_dialogue_feed import ActiveDialogueFeed
 from nanobot.webui.attachments import inspect_local_attachment
 from nanobot.webui.cli_apps_api import normalize_cli_app_mentions
+from nanobot.webui.document_preview import document_preview_payload
 from nanobot.webui.file_preview import (
     WebUIFilePreviewError,
     file_preview_availability_payload,
@@ -1240,6 +1241,42 @@ class WebUICommandRouter:
                 await self.send_webui_response(connection, request_id, result=result)
             return
 
+        if action == "temporary_chat.document_preview":
+            # Read-only document preview; like file_preview it stays outside the
+            # mutation replay cache so private content never outlives the request.
+            preview_payload = cast(dict[str, object], payload)
+            chat_id = preview_payload.get("chat_id")
+            path = preview_payload.get("path")
+            if not isinstance(chat_id, str) or not isinstance(path, str):
+                await self.send_webui_response(
+                    connection, request_id, status=400, message="invalid preview request",
+                )
+                return
+            try:
+                policy = self._temporary_chats.message_policy(connection, chat_id, "")
+                if policy is None:
+                    raise TemporaryChatError("temporary_chat_unavailable")
+                scope = policy.workspace_scope
+                result = await document_preview_payload(
+                    path, scope=scope,
+                    resolve_media=lambda ref: self._media.resolve_media_reference(
+                        ref, scope_for_session=lambda _key: scope,
+                    ),
+                    sign_download=self._media.sign_or_stage_media_path,
+                )
+            except TemporaryChatError as exc:
+                await self.send_webui_response(
+                    connection, request_id, status=404, message=exc.detail,
+                )
+            except WebUIFilePreviewError as exc:
+                await self.send_webui_response(
+                    connection, request_id, status=exc.status, message=exc.message,
+                    code=exc.code, download_url=exc.download_url,
+                )
+            else:
+                await self.send_webui_response(connection, request_id, result=result)
+            return
+
         payload_digest = hashlib.sha256(
             json.dumps(
                 payload,
@@ -1484,13 +1521,20 @@ class WebUICommandRouter:
         result: Any = None,
         status: int | None = None,
         message: str | None = None,
+        code: str | None = None,
+        download_url: str | None = None,
         on_sent: Callable[[], None] | None = None,
     ) -> None:
         payload: dict[str, Any] = {"event": "webui_response", "request_id": request_id, "ok": status is None}
         if status is None:
             payload["result"] = result
         else:
-            payload["error"] = {"status": status, "message": message or "WebUI mutation failed"}
+            error: dict[str, Any] = {"status": status, "message": message or "WebUI mutation failed"}
+            if code:
+                error["code"] = code
+            if download_url:
+                error["download_url"] = download_url
+            payload["error"] = error
         await self._transport.webui_send_raw(
             connection, json.dumps(payload, ensure_ascii=False), label=" webui_response ",
             on_sent=on_sent if status is None else None,

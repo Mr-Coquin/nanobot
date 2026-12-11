@@ -53,6 +53,8 @@ export function FilePreviewPanel({
         if (!cancelled) setState({ status: "error",
           ...(error instanceof ApiError ? {
             message: error.message,
+            code: error.code,
+            downloadUrl: error.downloadUrl ?? undefined,
             routeMissing: error.status === 404 && /API route not found/i.test(error.message),
           } : {}),
         });

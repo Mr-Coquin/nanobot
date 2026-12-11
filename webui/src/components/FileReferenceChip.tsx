@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import { File, FileArchive, FileAudio, FileChartColumn, FileCode2, FileImage, FileJson2, FileSpreadsheet, FileText, FileVideo2, type IconComponent } from "@/icons";
 import { useTranslation } from "react-i18next";
 import { FileActions, useFilePreviewLoader } from "@/components/FileActions";
-import { inferMediaKind } from "@/lib/media";
+import { inferMediaKind, mediaReferenceName } from "@/lib/media";
 
 import {
   Tooltip,
@@ -234,6 +234,8 @@ export function isFilePatternReference(value: string): boolean {
 }
 
 export function splitFilePath(path: string): { directory: string; name: string } {
+  const referenceName = mediaReferenceName(path);
+  if (referenceName) return { directory: "", name: referenceName };
   const normalized = path.replace(/\\/g, "/");
   const slash = normalized.lastIndexOf("/");
   if (slash < 0) return { directory: "", name: path };
@@ -244,9 +246,10 @@ export function splitFilePath(path: string): { directory: string; name: string }
 }
 
 export function fileKindForPath(path: string): FileReferenceKind {
-  const mediaKind = inferMediaKind({ url: path });
+  const effectivePath = mediaReferenceName(path) ?? path;
+  const mediaKind = inferMediaKind({ url: effectivePath });
   if (mediaKind === "image" || mediaKind === "video") return mediaKind;
-  const normalized = path.toLowerCase();
+  const normalized = effectivePath.toLowerCase();
   const name = normalized.split(/[\\/]/).pop() ?? normalized;
   const ext = name.includes(".") ? name.split(".").pop() ?? "" : "";
   if (name === "dockerfile") {

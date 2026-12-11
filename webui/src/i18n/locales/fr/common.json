@@ -2509,7 +2509,17 @@
     "failed": "Impossible de prévisualiser ce fichier.",
     "routeMissing": "L’aperçu du fichier nécessite le dernier gateway. Redémarrez nanobot gateway puis réessayez.",
     "resize": "Redimensionner l’aperçu du fichier",
-    "truncated": "L’aperçu est tronqué car le fichier est volumineux."
+    "truncated": "L’aperçu est tronqué car le fichier est volumineux.",
+    "document": {
+      "converting": "Conversion du document pour l’aperçu",
+      "converterMissing": "L’aperçu de ce document nécessite LibreOffice sur le serveur. Installez-le sur l’hôte ou créez l’image Docker avec NANOBOT_SYSTEM_TOOLS=office.",
+      "conversionFailed": "Ce document n’a pas pu être converti pour l’aperçu. Téléchargez-le pour l’ouvrir sur votre appareil.",
+      "conversionTimeout": "La conversion du document a expiré. Téléchargez-le pour l’ouvrir sur votre appareil.",
+      "download": "Télécharger le document",
+      "openInNewTab": "Ouvrir dans un nouvel onglet",
+      "viewerAria": "Aperçu du document",
+      "open": "Aperçu de {{name}}"
+    }
   },
   "code": {
     "fallbackLanguage": "code",

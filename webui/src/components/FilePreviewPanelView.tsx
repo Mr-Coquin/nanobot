@@ -1,19 +1,21 @@
-import { useContext, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BlurMorph } from "@/components/ui/motion-primitives";
 import { SidebarPanelActionsContext } from "@/components/ui/sidebar-panel";
 import { useTranslation } from "react-i18next";
-import { AlertCircle } from "@/icons";
+import { AlertCircle, Download, ExternalLink } from "@/icons";
 
 import { CodeBlock } from "@/components/CodeBlock";
 import { MarkdownText } from "@/components/MarkdownText";
 import { ImageLightbox } from "@/components/ImageLightbox";
 import { fileKindForPath, splitFilePath } from "@/components/FileReferenceChip";
+import { useObjectUrl } from "@/hooks/useObjectUrl";
+import { documentPreviewKind } from "@/lib/media";
 import type { FilePreviewPayload } from "@/lib/types";
 
 export type FilePreviewPanelState =
   | { status: "loading" }
-  | { status: "error"; message?: string; routeMissing?: boolean }
+  | { status: "error"; message?: string; routeMissing?: boolean; code?: string; downloadUrl?: string | null }
   | { status: "ready"; payload: FilePreviewPayload };
 
 export function FilePreviewPanelView({ path, state, imageOpen, onImageOpenChange, onImageError, onOpenFilePreview }: {
@@ -32,7 +34,8 @@ export function FilePreviewPanelView({ path, state, imageOpen, onImageOpenChange
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [mode]);
   const previewKind = fileKindForPath(path);
-  const markdown = state.status === "ready" && state.payload.kind !== "image"
+  const docKind = documentPreviewKind(path);
+  const markdown = state.status === "ready" && state.payload.kind !== "image" && state.payload.kind !== "pdf"
     && state.payload.language === "markdown";
   const displayPath = state.status === "ready" ? state.payload.display_path : path;
   const { name } = splitFilePath(displayPath);
@@ -42,8 +45,12 @@ export function FilePreviewPanelView({ path, state, imageOpen, onImageOpenChange
       ? t("filePreview.routeMissing", {
           defaultValue: "File preview needs the latest gateway. Restart nanobot gateway and try again.",
         })
-      : state.message ?? t("filePreview.failed", { defaultValue: "Could not preview this file." }))
+      : documentErrorMessage(state.code, t)
+        ?? state.message ?? t("filePreview.failed", { defaultValue: "Could not preview this file." }))
     : null;
+  const loadingLabel = docKind === "office"
+    ? t("filePreview.document.converting", { defaultValue: "Converting document for preview" })
+    : t("filePreview.loading", { defaultValue: "Loading preview" });
 
   const modeLabel = t(mode === "preview" ? "filePreview.source" : "filePreview.preview");
   const modeControl = <button type="button" onClick={() => setMode(value => value === "preview" ? "source" : "preview")}
@@ -57,11 +64,11 @@ export function FilePreviewPanelView({ path, state, imageOpen, onImageOpenChange
           {markdown && (actionsHost ? createPortal(modeControl, actionsHost) : <div className="flex shrink-0 justify-end px-4 py-2">{modeControl}</div>)}
           <div ref={scrollRef} data-file-preview-scroll tabIndex={0}
             className="min-h-0 flex-1 overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60">
-            <BlurMorph contentKey={contentKey} variant="block" className="min-h-full">
+            <BlurMorph contentKey={contentKey} variant="block" className={docKind ? "h-full min-h-full" : "min-h-full"}>
             {state.status === "loading" ? (
-              <div role="status" aria-label={t("filePreview.loading", { defaultValue: "Loading preview..." })}
+              <div role="status" aria-label={loadingLabel}
                 className="h-full" aria-busy="true">
-                <span className="sr-only">{t("filePreview.loading", { defaultValue: "Loading preview..." })}</span>
+                <span className="sr-only">{loadingLabel}</span>
                 <div aria-hidden className="h-full animate-pulse [animation-duration:900ms] motion-reduce:animate-none">
                   {previewKind === "image" ? <div className="flex h-full items-center justify-center p-4">
                     <div className="aspect-[8/5] w-full max-w-sm rounded-compact bg-muted/40" />
@@ -93,8 +100,17 @@ export function FilePreviewPanelView({ path, state, imageOpen, onImageOpenChange
                     aria-hidden
                   />
                   <p>{errorMessage}</p>
+                  {state.downloadUrl ? (
+                    <a href={state.downloadUrl} download={fileName}
+                      className="mt-4 inline-flex items-center gap-1.5 rounded-control px-3 py-1.5 text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <Download aria-hidden className="size-4" />
+                      {t("filePreview.document.download", { defaultValue: "Download document" })}
+                    </a>
+                  ) : null}
                 </div>
               </div>
+            ) : state.payload.kind === "pdf" ? (
+              <PdfDocumentViewer payload={state.payload} fileName={fileName} />
             ) : state.payload.kind === "image" ? (
               <div className="flex min-h-full items-center justify-center p-4">
                 <button type="button" aria-label={`${t("lightbox.open")}: ${fileName}`} onClick={() => onImageOpenChange(true)}
@@ -138,5 +154,80 @@ export function FilePreviewPanelView({ path, state, imageOpen, onImageOpenChange
             </BlurMorph>
           </div>
     </section>
+  );
+}
+
+type PdfPreviewPayload = Extract<FilePreviewPayload, { kind: "pdf" }>;
+
+function documentErrorMessage(
+  code: string | undefined, t: ReturnType<typeof useTranslation>["t"],
+): string | null {
+  switch (code) {
+    case "office_converter_missing":
+      return t("filePreview.document.converterMissing", {
+        defaultValue: "Previewing this document needs LibreOffice on the server. Install it on the host, or build the Docker image with NANOBOT_SYSTEM_TOOLS=office.",
+      });
+    case "office_conversion_failed":
+      return t("filePreview.document.conversionFailed", {
+        defaultValue: "This document could not be converted for preview. Download it to open on your device.",
+      });
+    case "office_conversion_timeout":
+      return t("filePreview.document.conversionTimeout", {
+        defaultValue: "Document conversion timed out. Download it to open on your device.",
+      });
+    default:
+      return null;
+  }
+}
+
+function pdfBlobFromDataUrl(dataUrl: string): Blob | null {
+  if (!dataUrl.startsWith("data:")) return null;
+  const comma = dataUrl.indexOf(",");
+  if (comma < 0) return null;
+  const mime = /^data:([^;,]+)/.exec(dataUrl)?.[1] ?? "application/pdf";
+  try {
+    const binary = atob(dataUrl.slice(comma + 1));
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    return new Blob([bytes], { type: mime });
+  } catch {
+    return null;
+  }
+}
+
+/** Inline PDF viewer over a blob URL; keeps download and open-in-new-tab actions. */
+function PdfDocumentViewer({ payload, fileName }: { payload: PdfPreviewPayload; fileName: string }) {
+  const { t } = useTranslation();
+  const blob = useMemo(() => pdfBlobFromDataUrl(payload.data_url), [payload.data_url]);
+  const blobUrl = useObjectUrl(blob);
+  const actionClassName = "touch-target inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  return (
+    <div className="flex h-full min-h-0 flex-col" data-testid="file-preview-pdf">
+      <div className="flex shrink-0 items-center justify-end gap-1 px-2 py-1.5">
+        {payload.download_url ? (
+          <a href={payload.download_url} download={fileName} className={actionClassName}
+            aria-label={t("message.downloadAttachment", { name: fileName })}>
+            <Download aria-hidden className="size-4" />
+            {t("filePreview.document.download", { defaultValue: "Download document" })}
+          </a>
+        ) : null}
+        {blobUrl ? (
+          <a href={blobUrl} target="_blank" rel="noopener noreferrer" className={actionClassName}>
+            <ExternalLink aria-hidden className="size-4" />
+            {t("filePreview.document.openInNewTab", { defaultValue: "Open in new tab" })}
+          </a>
+        ) : null}
+      </div>
+      {blobUrl ? (
+        <iframe src={blobUrl} title={t("filePreview.document.viewerAria", { defaultValue: "Document preview" })}
+          className="min-h-0 w-full flex-1 border-0 bg-white" />
+      ) : blob ? (
+        <div aria-hidden className="flex-1 animate-pulse bg-muted/30 motion-reduce:animate-none" />
+      ) : (
+        <div className="flex flex-1 items-center justify-center px-8 text-center text-sm text-muted-foreground">
+          {t("filePreview.failed", { defaultValue: "Could not preview this file." })}
+        </div>
+      )}
+    </div>
   );
 }

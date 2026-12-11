@@ -362,7 +362,7 @@ export function MessageBubble({
     const mediaSealEnd = completeSeal;
     const userMedia = message.images?.length
       ? <ImageGallery images={media} align="right" size="compact" edgeState={mediaEdgeState} onSealEnd={mediaSealEnd} />
-      : media.length ? <MessageMedia media={media} align="right" pending={isSending} edgeState={mediaEdgeState} onSealEnd={mediaSealEnd} /> : null;
+      : media.length ? <MessageMedia media={media} align="right" pending={isSending} edgeState={mediaEdgeState} onSealEnd={mediaSealEnd} onOpenFilePreview={onOpenFilePreview} /> : null;
     const sendingIndicator = isSending ? (
       <span
         aria-hidden="true"
@@ -541,7 +541,7 @@ function AssistantMessageBody({
               </MarkdownText>
             )}
           </div>
-          {media.length > 0 ? <MessageMedia media={media} align="left" /> : null}
+          {media.length > 0 ? <MessageMedia media={media} align="left" onOpenFilePreview={onOpenFilePreview} /> : null}
         </InlineImageProvider>
       )}
       {announceCompleted ? (
@@ -882,12 +882,14 @@ function MessageMedia({
   pending = false,
   edgeState = "solid",
   onSealEnd,
+  onOpenFilePreview,
 }: {
   media: LinkedAttachment[];
   align: "left" | "right";
   pending?: boolean;
   edgeState?: PendingEdgeState;
   onSealEnd?: () => void;
+  onOpenFilePreview?: (path: string) => void;
 }) {
   const inlineImages = useInlineImages();
   const seen = new Set<string>();
@@ -905,7 +907,8 @@ function MessageMedia({
   if (!first) return null;
   const tile = (item: LinkedAttachment, i: number) => (
     <AttachmentTile key={`${item.kind}-${i}`} attachment={item} pending={pending} edgeState={edgeState}
-      onSealEnd={item === first ? onSealEnd : undefined} className={item.kind === "video" ? "my-0" : undefined} />
+      onSealEnd={item === first ? onSealEnd : undefined} className={item.kind === "video" ? "my-0" : undefined}
+      onOpenFilePreview={onOpenFilePreview} />
   );
 
   return (

@@ -12,6 +12,7 @@ from nanobot.config.paths import get_media_dir
 from nanobot.security.workspace_access import WorkspaceScope
 from nanobot.webui.media_api import (
     media_attachment_kind,
+    resolve_media_reference,
     serve_signed_media,
     sign_local_attachment,
     sign_media_path,
@@ -54,6 +55,19 @@ class WebUIMediaGateway:
             payload,
             secret=self.secret,
             request=request,
+            media_dir=self._media_dir,
+            scope_for_session=scope_for_session,
+        )
+
+    def resolve_media_reference(
+        self,
+        reference: str,
+        *,
+        scope_for_session: Callable[[str], WorkspaceScope | None] | None = None,
+    ) -> Path:
+        return resolve_media_reference(
+            reference,
+            secret=self.secret,
             media_dir=self._media_dir,
             scope_for_session=scope_for_session,
         )

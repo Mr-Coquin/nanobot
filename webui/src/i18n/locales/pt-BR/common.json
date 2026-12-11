@@ -2509,7 +2509,17 @@
     "failed": "Não foi possível pré-visualizar este arquivo.",
     "routeMissing": "A pré-visualização de arquivo precisa do gateway mais recente. Reinicie o nanobot gateway e tente novamente.",
     "resize": "Redimensionar pré-visualização de arquivo",
-    "truncated": "A pré-visualização foi truncada porque este arquivo é grande."
+    "truncated": "A pré-visualização foi truncada porque este arquivo é grande.",
+    "document": {
+      "converting": "Convertendo o documento para pré-visualização",
+      "converterMissing": "A pré-visualização deste documento precisa do LibreOffice no servidor. Instale-o no host ou crie a imagem Docker com NANOBOT_SYSTEM_TOOLS=office.",
+      "conversionFailed": "Não foi possível converter este documento para pré-visualização. Baixe-o para abrir no seu dispositivo.",
+      "conversionTimeout": "A conversão do documento esgotou o tempo. Baixe-o para abrir no seu dispositivo.",
+      "download": "Baixar documento",
+      "openInNewTab": "Abrir em nova aba",
+      "viewerAria": "Pré-visualização do documento",
+      "open": "Pré-visualizar {{name}}"
+    }
   },
   "code": {
     "fallbackLanguage": "código",

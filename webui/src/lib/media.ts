@@ -51,6 +51,41 @@ export function inferMediaKind(media: { url?: string; name?: string }): UIMediaK
   return explicitMediaKind(media) ?? "file";
 }
 
+const DOCUMENT_PREVIEW_EXTENSIONS = new Set([
+  ".pdf", ".doc", ".docx", ".odt", ".rtf",
+  ".xls", ".xlsx", ".ods", ".ppt", ".pptx", ".odp",
+]);
+
+/** Decode the filename from a signed /api/media reference without verifying it.
+ * The payload is signed, not encrypted; the gateway rechecks it before serving. */
+export function mediaReferenceName(url: string): string | null {
+  const match = /^\/api\/media\/[A-Za-z0-9_-]+\/([A-Za-z0-9_-]+)/.exec(url.split(/[?#]/, 1)[0]);
+  if (!match) return null;
+  try {
+    const binary = atob(match[1].replace(/-/g, "+").replace(/_/g, "/"));
+    const decoded = decodeURIComponent(
+      Array.from(binary, (char) => `%${char.charCodeAt(0).toString(16).padStart(2, "0")}`).join(""),
+    );
+    const reference: unknown = decoded.startsWith("\0") ? JSON.parse(decoded.slice(1))[1] : decoded;
+    if (typeof reference !== "string") return null;
+    return reference.split(/[\\/]/).pop() || reference;
+  } catch {
+    return null;
+  }
+}
+
+/** PDF and Office documents render through the guarded document preview endpoint. */
+export function isDocumentPreviewPath(value: string): boolean {
+  return DOCUMENT_PREVIEW_EXTENSIONS.has(extensionOf(mediaReferenceName(value) ?? value));
+}
+
+/** Distinguish native PDF passthrough from Office documents that need conversion. */
+export function documentPreviewKind(value: string): "pdf" | "office" | null {
+  const ext = extensionOf(mediaReferenceName(value) ?? value);
+  if (!DOCUMENT_PREVIEW_EXTENSIONS.has(ext)) return null;
+  return ext === ".pdf" ? "pdf" : "office";
+}
+
 export function toMediaAttachment(media: {
   url?: string;
   name?: string;

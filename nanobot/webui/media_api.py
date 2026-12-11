@@ -202,6 +202,81 @@ def signed_media_attachments(
     return out
 
 
+def resolve_signed_media(
+    sig: str,
+    payload: str,
+    *,
+    secret: bytes,
+    media_dir: MediaDirProvider = _default_media_dir,
+    scope_for_session: Callable[[str], WorkspaceScope | None] | None = None,
+) -> tuple[Path, bool]:
+    """Verify a signed media reference and return its path and borrowed flag."""
+    try:
+        provided_mac = b64url_decode(sig)
+    except (ValueError, binascii.Error):
+        raise WebUIFilePreviewError(401, "invalid signature")
+    expected_mac = hmac.new(secret, payload.encode("ascii"), hashlib.sha256).digest()[:16]
+    if not hmac.compare_digest(expected_mac, provided_mac):
+        raise WebUIFilePreviewError(401, "invalid signature")
+    try:
+        rel_str = b64url_decode(payload).decode("utf-8")
+    except (ValueError, binascii.Error, UnicodeDecodeError):
+        raise WebUIFilePreviewError(400, "invalid payload")
+    # NUL cannot start a legacy filesystem-relative path.
+    borrowed = rel_str.startswith("\0")
+    if borrowed:
+        try:
+            raw_reference: object = json.loads(rel_str[1:])
+        except ValueError:
+            raise WebUIFilePreviewError(400, "invalid local attachment")
+        if not isinstance(raw_reference, list) or scope_for_session is None:
+            raise WebUIFilePreviewError(400, "invalid local attachment")
+        reference = cast(list[object], raw_reference)
+        if len(reference) != 2:
+            raise WebUIFilePreviewError(400, "invalid local attachment")
+        session_key, path = reference
+        if not isinstance(session_key, str) or not isinstance(path, str):
+            raise WebUIFilePreviewError(400, "invalid local attachment")
+        scope = scope_for_session(session_key)
+        if scope is None:
+            raise WebUIFilePreviewError(404, "attachment unavailable")
+        try:
+            candidate = resolve_file_path(path, scope=scope, literal=True)
+        except (ValueError, WebUIFilePreviewError) as exc:
+            raise WebUIFilePreviewError(getattr(exc, "status", 404), "attachment unavailable")
+    else:
+        try:
+            media_root = media_dir(None).resolve()
+            candidate = (media_root / rel_str).resolve()
+            candidate.relative_to(media_root)
+        except (OSError, ValueError):
+            raise WebUIFilePreviewError(404, "not found")
+        if not candidate.is_file():
+            raise WebUIFilePreviewError(404, "not found")
+    return candidate, borrowed
+
+
+_MEDIA_REFERENCE_RE = re.compile(r"^/api/media/([A-Za-z0-9_-]+)/([A-Za-z0-9_-]+)$")
+
+
+def resolve_media_reference(
+    reference: str,
+    *,
+    secret: bytes,
+    media_dir: MediaDirProvider = _default_media_dir,
+    scope_for_session: Callable[[str], WorkspaceScope | None] | None = None,
+) -> Path:
+    """Resolve a signed ``/api/media/<sig>/<payload>`` URL to a readable path."""
+    match = _MEDIA_REFERENCE_RE.match(reference.split("?", 1)[0].split("#", 1)[0])
+    if match is None:
+        raise WebUIFilePreviewError(400, "invalid media reference")
+    candidate, _ = resolve_signed_media(
+        match.group(1), match.group(2), secret=secret, media_dir=media_dir,
+        scope_for_session=scope_for_session,
+    )
+    return candidate
+
+
 def serve_signed_media(
     sig: str,
     payload: str,
@@ -213,46 +288,11 @@ def serve_signed_media(
 ) -> Response:
     """Serve a signed media URL, including browser-friendly byte ranges."""
     try:
-        provided_mac = b64url_decode(sig)
-    except (ValueError, binascii.Error):
-        return _http_error(401, "invalid signature")
-    expected_mac = hmac.new(secret, payload.encode("ascii"), hashlib.sha256).digest()[:16]
-    if not hmac.compare_digest(expected_mac, provided_mac):
-        return _http_error(401, "invalid signature")
-    try:
-        rel_bytes = b64url_decode(payload)
-        rel_str = rel_bytes.decode("utf-8")
-    except (ValueError, binascii.Error, UnicodeDecodeError):
-        return _http_error(400, "invalid payload")
-    # NUL cannot start a legacy filesystem-relative path.
-    borrowed = rel_str.startswith("\0")
-    if borrowed:
-        try:
-            raw_reference: object = json.loads(rel_str[1:])
-            if not isinstance(raw_reference, list) or scope_for_session is None:
-                return _http_error(400, "invalid local attachment")
-            reference = cast(list[object], raw_reference)
-            if len(reference) != 2:
-                return _http_error(400, "invalid local attachment")
-            session_key, path = reference
-            if not isinstance(session_key, str) or not isinstance(path, str):
-                return _http_error(400, "invalid local attachment")
-            scope = scope_for_session(session_key)
-            if scope is None:
-                return _http_error(404, "attachment unavailable")
-            candidate = resolve_file_path(path, scope=scope, literal=True)
-        except (ValueError, WebUIFilePreviewError) as exc:
-            return _http_error(getattr(exc, "status", 404), "attachment unavailable")
-    else:
-        try:
-            media_root = media_dir(None).resolve()
-            candidate = (media_root / rel_str).resolve()
-            candidate.relative_to(media_root)
-        except (OSError, ValueError):
-            return _http_error(404, "not found")
-        if not candidate.is_file():
-            return _http_error(404, "not found")
-
+        candidate, borrowed = resolve_signed_media(
+            sig, payload, secret=secret, media_dir=media_dir, scope_for_session=scope_for_session,
+        )
+    except WebUIFilePreviewError as exc:
+        return _http_error(exc.status, exc.message)
     return _serve_media_file(candidate, request=request, borrowed=borrowed)
 
 

@@ -12,8 +12,21 @@ from nanobot.security.workspace_policy import WorkspaceBoundaryError, resolve_al
 
 MAX_FILE_PREVIEW_BYTES = 384 * 1024
 MAX_IMAGE_PREVIEW_BYTES = 8 * 1024 * 1024
+# PDF and Office documents share the raster budget: a bounded binary preview.
+MAX_DOCUMENT_PREVIEW_BYTES = 8 * 1024 * 1024
+# Extensions rendered through the document preview endpoint (PDF passthrough or
+# LibreOffice conversion). CSV stays a text preview, so it is deliberately absent.
+DOCUMENT_PREVIEW_EXTENSIONS = frozenset({
+    "pdf", "doc", "docx", "odt", "rtf",
+    "xls", "xlsx", "ods", "ppt", "pptx", "odp",
+})
 # Non-printable ASCII control bytes, excluding \t, \n, \v, \f, \r, and ESC (ANSI logs).
 _BINARY_CONTROL_RE = re.compile(rb"[\x00-\x08\x0e-\x1a\x1c-\x1f\x7f]")
+
+
+def is_document_preview_path(path: str | Path) -> bool:
+    """Whether a path names a PDF or Office document the document endpoint can render."""
+    return Path(str(path).split("?", 1)[0].split("#", 1)[0]).suffix.lower().lstrip(".") in DOCUMENT_PREVIEW_EXTENSIONS
 
 
 def _is_binary_content(sample: bytes) -> bool:
@@ -36,10 +49,14 @@ def _image_mime(prefix: bytes) -> str | None:
 class WebUIFilePreviewError(ValueError):
     """Raised when a file cannot be previewed through the WebUI."""
 
-    def __init__(self, status: int, message: str) -> None:
+    def __init__(
+        self, status: int, message: str, *, code: str | None = None, download_url: str | None = None,
+    ) -> None:
         super().__init__(message)
         self.status = status
         self.message = message
+        self.code = code
+        self.download_url = download_url
 
 
 def file_reference_payload(raw_path: str | None, *, scope: WorkspaceScope) -> dict[str, str | None]:
@@ -121,7 +138,10 @@ def file_preview_availability_payload(
         size = resolved.stat().st_size
     except OSError as e:
         raise WebUIFilePreviewError(500, "failed to read file") from e
-    if _image_mime(prefix):
+    if is_document_preview_path(resolved):
+        if size > MAX_DOCUMENT_PREVIEW_BYTES:
+            raise WebUIFilePreviewError(413, "document is too large to preview (maximum 8 MiB)")
+    elif _image_mime(prefix):
         if size > MAX_IMAGE_PREVIEW_BYTES:
             raise WebUIFilePreviewError(413, "image is too large to preview (maximum 8 MiB)")
     elif _is_binary_content(prefix):

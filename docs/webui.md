@@ -158,6 +158,10 @@ In a streaming reply, a Mermaid block shows source until its closing fence arriv
 
 File edits show the path and changed line counts. Change **Settings → Appearance → Edit preview** between **Summary**, inline **Diff**, and **Collapsed diff**. Click any filename to open a read-only preview tab (text previews up to 384 KiB; PNG/JPEG/GIF/WebP images up to 8 MiB; Markdown renders with a **Source** toggle; Mermaid diagrams render automatically). Right-click a file reference or tab to copy its path.
 
+PDF and Office documents open in the same preview tab instead of only offering a download. Click a document filename or a delivered attachment (`.pdf`, `.doc`, `.docx`, `.odt`, `.rtf`, `.xls`, `.xlsx`, `.ods`, `.ppt`, `.pptx`, `.odp`) to read it inline; CSV stays a text preview. PDFs render in the browser's built-in viewer, and Office documents are converted to PDF on the gateway. Both respect the workspace path policy and an 8 MiB preview limit, and keep a **Download** action beside the viewer. On narrow screens the viewer fills the pane. iOS Safari renders only the first PDF page inside the embedded viewer; use **Open in new tab** or **Download** to read the whole file.
+
+Office conversion needs LibreOffice on the gateway host: install it so `soffice` or `libreoffice` is on `PATH`. For Docker, build the image with `NANOBOT_SYSTEM_TOOLS=office` (once available). When LibreOffice is missing or a conversion fails or times out, the preview shows a short message and the download action instead of the document.
+
 ### Model failures
 
 If a model call fails after automatic retries stop, any partial reply is preserved and the WebUI shows why it failed. Click **Continue** to resume from the saved conversation, or open model settings to fix credentials or switch models. Review completed tool calls before continuing, as the model may re-run tools if needed.

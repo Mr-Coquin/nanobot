@@ -2509,7 +2509,17 @@
     "failed": "이 파일을 미리 볼 수 없습니다.",
     "routeMissing": "파일 미리보기에는 최신 gateway가 필요합니다. nanobot gateway를 다시 시작한 뒤 다시 시도하세요.",
     "resize": "파일 미리보기 크기 조절",
-    "truncated": "파일이 커서 미리보기가 잘렸습니다."
+    "truncated": "파일이 커서 미리보기가 잘렸습니다.",
+    "document": {
+      "converting": "미리보기를 위해 문서 변환 중",
+      "converterMissing": "이 문서의 미리보기에는 서버에 LibreOffice가 필요합니다. 호스트에 설치하거나 NANOBOT_SYSTEM_TOOLS=office로 Docker 이미지를 빌드하세요.",
+      "conversionFailed": "이 문서를 미리보기용으로 변환할 수 없습니다. 다운로드하여 기기에서 여세요.",
+      "conversionTimeout": "문서 변환 시간이 초과되었습니다. 다운로드하여 기기에서 여세요.",
+      "download": "문서 다운로드",
+      "openInNewTab": "새 탭에서 열기",
+      "viewerAria": "문서 미리보기",
+      "open": "{{name}} 미리보기"
+    }
   },
   "code": {
     "fallbackLanguage": "코드",

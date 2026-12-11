@@ -85,9 +85,13 @@ function isSlashCommandLifecycle(value: unknown): value is SlashCommandLifecycle
 }
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  code?: string;
+  downloadUrl?: string | null;
+  constructor(status: number, message: string, code?: string, downloadUrl?: string | null) {
     super(message);
     this.status = status;
+    this.code = code;
+    this.downloadUrl = downloadUrl;
     this.name = "ApiError";
   }
 }
@@ -126,18 +130,24 @@ async function request<T>(
   if (!res.ok) {
     const text = typeof res.text === "function" ? (await res.text()).trim() : "";
     let message = text;
+    let code: string | undefined;
+    let downloadUrl: string | null | undefined;
     if (text.startsWith("{")) {
       try {
         const payload: unknown = JSON.parse(text);
         if (payload && typeof payload === "object") {
           const error = (payload as { error?: unknown }).error;
           if (typeof error === "string" && error.trim()) message = error.trim();
+          const errorCode = (payload as { code?: unknown }).code;
+          if (typeof errorCode === "string" && errorCode.trim()) code = errorCode.trim();
+          const download = (payload as { download_url?: unknown }).download_url;
+          if (typeof download === "string" && download.trim()) downloadUrl = download.trim();
         }
       } catch {
         // Preserve non-JSON error bodies exactly as returned by the gateway.
       }
     }
-    throw new ApiError(res.status, message || `HTTP ${res.status}`);
+    throw new ApiError(res.status, message || `HTTP ${res.status}`, code, downloadUrl);
   }
   const contentType = res.headers?.get?.("content-type") ?? "";
   if (contentType && !contentType.toLowerCase().includes("application/json")) {
@@ -734,6 +744,24 @@ export async function fetchFilePreview(
 ): Promise<FilePreviewPayload> {
   const query = new URLSearchParams({ path });
   return request(`${base}/api/sessions/${encodeURIComponent(key)}/file-preview?${query}`, token, { cache: "no-store" });
+}
+
+// LibreOffice conversion may run up to 60s server-side; allow headroom beyond it.
+const DOCUMENT_PREVIEW_TIMEOUT_MS = 70_000;
+
+export async function fetchDocumentPreview(
+  token: string,
+  key: string,
+  path: string,
+  base: string = "",
+): Promise<FilePreviewPayload> {
+  const query = new URLSearchParams({ path });
+  return request(
+    `${base}/api/sessions/${encodeURIComponent(key)}/document-preview?${query}`,
+    token,
+    { cache: "no-store" },
+    DOCUMENT_PREVIEW_TIMEOUT_MS,
+  );
 }
 
 export async function fetchFileReferenceMetadata(

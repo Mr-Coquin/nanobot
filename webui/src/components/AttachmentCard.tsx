@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 export const attachmentCardActionClassName = "absolute right-0 top-0 grid h-11 w-11 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
 /** The card owns only its information surface; callers own removal, download, and status. */
-export function AttachmentCard({ name, description, children, action, buttonId, invalid = false, edgeState = "solid", layout = "square", onSealEnd }: {
+export function AttachmentCard({ name, description, children, action, buttonId, invalid = false, edgeState = "solid", layout = "square", onSealEnd, onOpen, openLabel }: {
   name: string;
   buttonId?: string;
   description?: string;
@@ -22,6 +22,8 @@ export function AttachmentCard({ name, description, children, action, buttonId, 
   edgeState?: PendingEdgeState;
   layout?: "square" | "compact";
   onSealEnd?: () => void;
+  onOpen?: () => void;
+  openLabel?: string;
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [hintOpen, setHintOpen] = useState(false);
@@ -40,31 +42,41 @@ export function AttachmentCard({ name, description, children, action, buttonId, 
     <PendingEdgeOverlay state={edgeState} solidTone="card" inset="-inset-px" onSealEnd={onSealEnd} />
     <TooltipProvider>
       <Tooltip open={hintOpen && !detailsOpen} onOpenChange={setHintOpen}>
-        <Popover open={detailsOpen} onOpenChange={changeDetailsOpen}>
-          <PopoverTrigger asChild>
-            <TooltipTrigger asChild>
-              <button type="button" id={buttonId} aria-label={name} aria-description={description}
-                onKeyDown={(event) => {
-                  // The trigger retains focus while details are open, including during the layer handoff.
-                  if (event.key === "Escape" && detailsOpen) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    changeDetailsOpen(false);
-                  }
-                }}
-                className="absolute inset-0 overflow-hidden rounded-[inherit]">
-                {children}
-              </button>
-            </TooltipTrigger>
-          </PopoverTrigger>
-          <PopoverContent side="top" aria-label={name}
-            onOpenAutoFocus={(event) => event.preventDefault()}
-            // Focus stays on the trigger; delayed restoration must not steal the next Tab.
-            onCloseAutoFocus={(event) => event.preventDefault()}
-            className="w-max max-w-[min(20rem,calc(100vw-2rem))] break-words px-3 py-1.5 text-caption">
-            {details}
-          </PopoverContent>
-        </Popover>
+        {onOpen ? (
+          <TooltipTrigger asChild>
+            <button type="button" id={buttonId} aria-label={openLabel ?? name} aria-description={description}
+              onClick={onOpen}
+              className="absolute inset-0 overflow-hidden rounded-[inherit]">
+              {children}
+            </button>
+          </TooltipTrigger>
+        ) : (
+          <Popover open={detailsOpen} onOpenChange={changeDetailsOpen}>
+            <PopoverTrigger asChild>
+              <TooltipTrigger asChild>
+                <button type="button" id={buttonId} aria-label={name} aria-description={description}
+                  onKeyDown={(event) => {
+                    // The trigger retains focus while details are open, including during the layer handoff.
+                    if (event.key === "Escape" && detailsOpen) {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      changeDetailsOpen(false);
+                    }
+                  }}
+                  className="absolute inset-0 overflow-hidden rounded-[inherit]">
+                  {children}
+                </button>
+              </TooltipTrigger>
+            </PopoverTrigger>
+            <PopoverContent side="top" aria-label={name}
+              onOpenAutoFocus={(event) => event.preventDefault()}
+              // Focus stays on the trigger; delayed restoration must not steal the next Tab.
+              onCloseAutoFocus={(event) => event.preventDefault()}
+              className="w-max max-w-[min(20rem,calc(100vw-2rem))] break-words px-3 py-1.5 text-caption">
+              {details}
+            </PopoverContent>
+          </Popover>
+        )}
         <TooltipContent side="top" className="max-w-[min(20rem,calc(100vw-2rem))] break-words">{details}</TooltipContent>
       </Tooltip>
     </TooltipProvider>

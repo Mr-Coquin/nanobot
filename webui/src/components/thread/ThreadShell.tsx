@@ -60,6 +60,7 @@ import { createSendingMessage, useNanobotStream, type SendAttachment, type SendO
 import { useFilePreviewState, type FilePreviewState, type FilePreviewStore } from "@/hooks/useFilePreviewState";
 import {
   ApiError,
+  fetchDocumentPreview,
   fetchFilePreviewAvailability,
   fetchFilePreview,
   fetchFileReferenceMetadata,
@@ -70,6 +71,7 @@ import {
   listSlashCommands,
   type SearchMessageTarget,
 } from "@/lib/api";
+import { isDocumentPreviewPath } from "@/lib/media";
 import {
   CLI_APPS_CHANGED_EVENT,
   installedCliAppsFromPayload,
@@ -1336,12 +1338,14 @@ function ThreadShellContent({
     [activeDraftStore, chatId, client, draftKey, persistDraft, send, t, watchAttachmentDelivery, withWorkspaceScope],
   );
 
-  const loadTemporaryFilePreview = useCallback((path: string) =>
-    client.requestMutation<FilePreviewPayload>("temporary_chat.file_preview", {
+  const loadTemporaryPreview = useCallback((action: string, path: string) =>
+    client.requestMutation<FilePreviewPayload>(action, {
       chat_id: chatId, path,
     }).catch((error: unknown) => {
       if (error instanceof Error && "status" in error && typeof error.status === "number") {
-        throw new ApiError(error.status, error.message);
+        const code = "code" in error && typeof error.code === "string" ? error.code : undefined;
+        const downloadUrl = "downloadUrl" in error && typeof error.downloadUrl === "string" ? error.downloadUrl : null;
+        throw new ApiError(error.status, error.message, code, downloadUrl);
       }
       throw error;
     }), [client, chatId]);
@@ -1415,8 +1419,15 @@ function ThreadShellContent({
   }, [chatId, client, getToken, previewSessionKey, temporary]);
   const loadFilePreview = useCallback((path: string) => {
     if (!previewSessionKey) return Promise.reject(new Error("No active session"));
-    return temporary ? loadTemporaryFilePreview(path) : fetchFilePreview(getToken(), previewSessionKey, path);
-  }, [previewSessionKey, temporary, loadTemporaryFilePreview, getToken]);
+    if (isDocumentPreviewPath(path)) {
+      return temporary
+        ? loadTemporaryPreview("temporary_chat.document_preview", path)
+        : fetchDocumentPreview(getToken(), previewSessionKey, path);
+    }
+    return temporary
+      ? loadTemporaryPreview("temporary_chat.file_preview", path)
+      : fetchFilePreview(getToken(), previewSessionKey, path);
+  }, [previewSessionKey, temporary, loadTemporaryPreview, getToken]);
   const filePreviews = useMemo(() => createFilePreviewResource(loadFilePreview), [loadFilePreview]);
   const fileActions = useMemo(() => ({
     resolveMetadata: resolveFileMetadata,

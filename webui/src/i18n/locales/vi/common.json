@@ -2509,7 +2509,17 @@
     "failed": "Không thể xem trước tệp này.",
     "routeMissing": "Xem trước tệp cần gateway mới nhất. Hãy khởi động lại nanobot gateway rồi thử lại.",
     "resize": "Đổi kích thước bản xem trước tệp",
-    "truncated": "Bản xem trước bị cắt vì tệp này lớn."
+    "truncated": "Bản xem trước bị cắt vì tệp này lớn.",
+    "document": {
+      "converting": "Đang chuyển đổi tài liệu để xem trước",
+      "converterMissing": "Bản xem trước tài liệu này cần LibreOffice trên máy chủ. Hãy cài đặt trên host hoặc tạo image Docker với NANOBOT_SYSTEM_TOOLS=office.",
+      "conversionFailed": "Không thể chuyển đổi tài liệu này để xem trước. Hãy tải xuống để mở trên thiết bị của bạn.",
+      "conversionTimeout": "Chuyển đổi tài liệu đã hết thời gian. Hãy tải xuống để mở trên thiết bị của bạn.",
+      "download": "Tải tài liệu xuống",
+      "openInNewTab": "Mở trong tab mới",
+      "viewerAria": "Bản xem trước tài liệu",
+      "open": "Xem trước {{name}}"
+    }
   },
   "code": {
     "fallbackLanguage": "mã",

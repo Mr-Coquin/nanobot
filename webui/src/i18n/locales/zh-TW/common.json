@@ -2509,7 +2509,17 @@
     "failed": "無法預覽這個檔案。",
     "routeMissing": "檔案預覽需要最新版本的閘道。請重新啟動 nanobot 閘道後再試一次。",
     "resize": "調整檔案預覽寬度",
-    "truncated": "檔案較大，因此預覽內容已截斷。"
+    "truncated": "檔案較大，因此預覽內容已截斷。",
+    "document": {
+      "converting": "正在轉換文件以便預覽",
+      "converterMissing": "預覽此文件需要伺服器上安裝 LibreOffice。請在主機上安裝，或使用 NANOBOT_SYSTEM_TOOLS=office 建置 Docker 映像。",
+      "conversionFailed": "無法轉換此文件以進行預覽。請下載後在您的裝置上開啟。",
+      "conversionTimeout": "文件轉換逾時。請下載後在您的裝置上開啟。",
+      "download": "下載文件",
+      "openInNewTab": "在新分頁中開啟",
+      "viewerAria": "文件預覽",
+      "open": "預覽 {{name}}"
+    }
   },
   "code": {
     "fallbackLanguage": "程式碼",
