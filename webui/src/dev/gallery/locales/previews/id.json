@@ -237,6 +237,12 @@
     "options": "state menyediakan snapshot tampilan; path menentukan jenis dan nama berkas. Callback pembukaan dan kesalahan gambar memperbarui pratinjau.",
     "state": "Status pratinjau berkas"
   },
+  "browserView": {
+    "title": "BrowserPanelView: tampilan langsung browser",
+    "description": "Bandingkan status menghubungkan, terhubung, terputus, dan error pada panel tampilan langsung browser.",
+    "options": "state menyediakan cuplikan koneksi; hostRef menerima kanvas noVNC. Hubungkan kembali memulai ulang sesi; tutup menutup panel.",
+    "state": "Status tampilan browser"
+  },
   "session": {
     "title": "SessionInfoPopoverView · Otomatisasi sesi",
     "description": "Lihat, edit, nonaktifkan, dan hapus tugas dengan status pemuatan dan kesalahan.",

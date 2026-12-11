@@ -69,38 +69,25 @@ for tool in $TOOLS; do
             # Shared path, readable by the runtime user (uid 1000) that starts the MCP server.
             PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright node "$playwright_cli" install --with-deps chromium
             chmod -R a+rX /opt/ms-playwright
-            # Takeover mode: a virtual display plus a password-protected noVNC view
-            # lets a human finish CAPTCHAs and logins in the agent's browser.
-            apt_install xvfb x11vnc novnc python3-websockify
+            # Takeover is the group's default: the browser runs headed on a virtual
+            # display and x11vnc serves it on loopback only. The WebUI gateway
+            # proxies that VNC server over its authenticated WebSocket, so no view
+            # port, password or extra process is needed.
+            apt_install xvfb x11vnc
             cat > /usr/local/bin/nanobot-browser-mcp <<'EOF'
 #!/bin/sh
 # Chromium over MCP. Installed by NANOBOT_SYSTEM_TOOLS=browser.
-# NANOBOT_BROWSER_TAKEOVER=1 runs headed on a virtual display with a live view.
+# Takeover is the default: headed on a virtual display, live-viewable in the
+# WebUI Browser panel. NANOBOT_BROWSER_HEADLESS=1 opts out.
 set -eu
 export PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
 output_dir="${HOME:-/home/nanobot}/.nanobot/workspace/browser"
 mkdir -p "$output_dir"
 # The container drops all capabilities, so Chromium cannot start its own sandbox.
-if [ "${NANOBOT_BROWSER_TAKEOVER:-}" != "1" ]; then
+if [ "${NANOBOT_BROWSER_HEADLESS:-}" = "1" ]; then
     exec playwright-mcp --headless --browser chromium --isolated --no-sandbox \
         --output-dir "$output_dir" "$@"
 fi
-
-password="${NANOBOT_BROWSER_VNC_PASSWORD:-}"
-if [ "${#password}" -lt 8 ]; then
-    echo "nanobot-browser-mcp: NANOBOT_BROWSER_TAKEOVER=1 needs NANOBOT_BROWSER_VNC_PASSWORD (at least 8 characters)" >&2
-    exit 1
-fi
-view_port="${NANOBOT_BROWSER_VIEW_PORT:-6080}"
-case "$view_port" in
-    ''|*[!0-9]*)
-        echo "nanobot-browser-mcp: NANOBOT_BROWSER_VIEW_PORT must be a number, for example 6080" >&2
-        exit 1
-        ;;
-esac
-
-passfile=/tmp/nanobot-browser-vnc.pass
-(umask 077; x11vnc -storepasswd "$password" "$passfile") </dev/null >/dev/null 2>&1
 
 # stdout is the MCP stdio channel: helpers read nothing and log to /tmp only.
 # A live pid is not enough: pids are reused after a container restart, so the
@@ -140,10 +127,11 @@ while [ ! -S /tmp/.X11-unix/X99 ]; do
     sleep 1
 done
 
+# Loopback only and no password: the WebUI gateway is the sole VNC client and
+# carries its own authentication. -shared lets several WebUI viewers watch and
+# drive the same display (last input wins).
 start_helper /tmp/nanobot-browser-x11vnc.pid /tmp/nanobot-browser-x11vnc.log \
-    x11vnc -display :99 -localhost -rfbport 5900 -rfbauth "$passfile" -forever -shared
-start_helper /tmp/nanobot-browser-websockify.pid /tmp/nanobot-browser-websockify.log \
-    websockify --web /usr/share/novnc "0.0.0.0:$view_port" localhost:5900
+    x11vnc -display :99 -localhost -rfbport 5900 -forever -shared -nopw
 
 # Without --isolated the profile keeps logins across restarts, and only one MCP
 # client can use it at a time.

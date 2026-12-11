@@ -2423,6 +2423,7 @@
       "editing": "編集中",
       "command": "コマンド実行中",
       "webSearch": "ウェブ検索中",
+      "browserHandoff": "ブラウザでの入力を待機中",
       "webFetch": "ページ読み込み中",
       "subagent": "サブタスク実行中",
       "mcp": "{{name}} を呼び出し中",
@@ -2510,6 +2511,19 @@
     "routeMissing": "ファイルプレビューには最新の gateway が必要です。nanobot gateway を再起動してから再試行してください。",
     "resize": "ファイルプレビューの幅を変更",
     "truncated": "ファイルが大きいため、プレビューは途中まで表示されています。"
+  },
+  "browserView": {
+    "aria": "ブラウザのライブビュー",
+    "title": "ブラウザ",
+    "open": "ブラウザを開く",
+    "close": "ブラウザを閉じる",
+    "resize": "ブラウザパネルのサイズを変更",
+    "connecting": "ブラウザに接続しています...",
+    "disconnected": "ブラウザビューが切断されました。",
+    "reconnect": "再接続",
+    "reconnected": "ブラウザビューが再接続されました。",
+    "handoffTitle": "ブラウザの引き継ぎ",
+    "handoffOpen": "ブラウザを開く"
   },
   "code": {
     "fallbackLanguage": "コード",

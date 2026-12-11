@@ -237,6 +237,12 @@
     "options": "state は表示状態を提供し、path はファイルの種類と名前を決定します。画像の表示・エラーコールバックがプレビューを更新します。",
     "state": "ファイルプレビューの状態"
   },
+  "browserView": {
+    "title": "BrowserPanelView: ブラウザのライブビュー",
+    "description": "ブラウザライブビューパネルの接続中、接続済み、切断、エラーの各状態を比較します。",
+    "options": "state は接続スナップショットを提供します。hostRef は noVNC キャンバスを受け取ります。再接続はセッションを再開し、閉じるはパネルを閉じます。",
+    "state": "ブラウザビューの状態"
+  },
   "session": {
     "title": "SessionInfoPopoverView · セッションの自動化",
     "description": "タスクの表示、編集、無効化、削除と読み込み・エラー状態を試せます。",

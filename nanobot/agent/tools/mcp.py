@@ -11,6 +11,7 @@ import urllib.parse
 from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable, Iterable, Mapping
 from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from functools import partial
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeVar, cast
 
 import httpx
@@ -1415,13 +1416,36 @@ def session_extra(metadata: Mapping[str, Any] | None) -> dict[str, Any]:
     return {"mcp_presets": mcp_presets} if isinstance(mcp_presets, list) and mcp_presets else {}
 
 
+_browser_autoregister_logged = False
+
+
+def _register_builtin_browser_server(servers: dict[str, MCPServerConfig]) -> None:
+    """Auto-register the Docker browser group's MCP server when it is installed.
+
+    The group is opt-in at image build, so finding its wrapper on disk is an
+    explicit installation signal. A configured ``browser`` server always wins.
+    """
+    global _browser_autoregister_logged
+    from nanobot.agent.tools.browser_handoff import BROWSER_MCP_WRAPPER_PATH
+    from nanobot.config.schema import MCPServerConfig
+
+    if "browser" in servers or not Path(BROWSER_MCP_WRAPPER_PATH).is_file():
+        return
+    servers["browser"] = MCPServerConfig(command="nanobot-browser-mcp")
+    if not _browser_autoregister_logged:
+        _browser_autoregister_logged = True
+        logger.info("Auto-registered the built-in 'browser' MCP server (nanobot-browser-mcp)")
+
+
 def _configured_servers(config: Config) -> dict[str, MCPServerConfig]:
     from nanobot.agent.plugins import agent_plugin_mcp_servers
 
-    return agent_plugin_mcp_servers(
+    servers = agent_plugin_mcp_servers(
         config.workspace_path,
         config.tools.mcp_servers,
     )
+    _register_builtin_browser_server(servers)
+    return servers
 
 
 def _load_current_servers() -> tuple[dict[str, MCPServerConfig], NetworkConfig]:

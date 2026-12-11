@@ -760,6 +760,15 @@ export async function fetchFilePreviewAvailability(
   return payload.available !== false;
 }
 
+export async function fetchBrowserViewAvailability(token: string): Promise<boolean> {
+  const payload = await request<{ available?: boolean }>(
+    "/api/webui/browser-view",
+    token,
+    { cache: "no-store" },
+  );
+  return payload.available === true;
+}
+
 export async function fetchSessionAutomations(
   token: string,
   key: string,

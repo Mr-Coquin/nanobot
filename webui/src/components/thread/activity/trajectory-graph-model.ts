@@ -43,6 +43,7 @@ type TrajectoryNodeKind =
   | "subagent-wait"
   | "subagent-merge"
   | "web-search"
+  | "browser-handoff"
   | "tool"
   | "model";
 
@@ -73,6 +74,7 @@ type TrajectoryRowPayload =
   | { type: "file-edit"; edit: FileEditSummary }
   | { type: "generic-group"; items: GenericToolRunItem[] }
   | { type: "web-search"; run: WebSearchRunModel }
+  | { type: "browser-handoff"; reason: string }
   | { type: "exec-session"; event: ToolProgressEvent; commandOverride?: string }
   | { type: "exec-session-checks"; events: ToolProgressEvent[] }
   | { type: "trace-line"; line: string; status: GenericToolStatus; error?: string; result?: unknown }
@@ -475,6 +477,28 @@ function extractRawSteps(
           followsSessionId: passiveSid,
           closesSession: terminal,
           payload: { type: "exec-session", event: sessionEvent },
+        });
+        idx += 1;
+        continue;
+      }
+
+      // browser_request_human handoff card
+      if ((event && toolEventName(event) === "browser_request_human") || /^browser_request_human\(/.test(trimmed)) {
+        flushGeneric(String(idx));
+        const handoffEvent: ToolProgressEvent = event ?? {
+          name: "browser_request_human",
+          arguments: /^browser_request_human\((.*)\)$/.exec(trimmed)?.[1] ?? "",
+          phase: isLastEntry ? "start" : "unknown",
+        };
+        const rawArgs = parseToolEventArgs(handoffEvent);
+        const rec = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs as Record<string, unknown> : {};
+        const st = phaseStatus(handoffEvent.phase);
+        steps.push({
+          id: `${message.id}:browser-handoff:${handoffEvent.call_id ?? idx}`,
+          kind: "browser-handoff",
+          status: st === "running" && !msgActive ? "done" : st,
+          ...(entryBatchId ? { batchId: entryBatchId } : {}),
+          payload: { type: "browser-handoff", reason: typeof rec.reason === "string" ? rec.reason : "" },
         });
         idx += 1;
         continue;
@@ -1261,7 +1285,7 @@ export function buildTrajectoryGraph(
     // Standard commit on Lane 0 (Main Agent Context Trunk)
     if (step.kind === "command" || step.kind === "command-merge" || step.kind === "command-wait") statsCommands += 1;
     else if (step.kind === "inspect" || step.kind === "web-search") statsInspects += 1;
-    else if (step.kind === "tool") statsOther += 1;
+    else if (step.kind === "tool" || step.kind === "browser-handoff") statsOther += 1;
 
     rows.push({
       id: step.id,
@@ -1359,6 +1383,7 @@ export function describeLiveTrajectoryActivity(
     return t("message.activityLive.command", { defaultValue: "Running command" });
   }
   if (focus.kind === "web-search") return t("message.activityLive.webSearch", { defaultValue: "Searching web" });
+  if (focus.kind === "browser-handoff") return t("message.activityLive.browserHandoff", { defaultValue: "Waiting for browser input" });
   if (focus.kind === "subagent-fork" || focus.kind === "subagent-send" || focus.kind === "subagent-wait" || focus.kind === "subagent-merge") {
     return t("message.activityLive.subagent", { defaultValue: "Running subtask" });
   }

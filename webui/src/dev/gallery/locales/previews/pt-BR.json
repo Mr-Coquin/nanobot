@@ -237,6 +237,12 @@
     "options": "state fornece o estado visual; path determina o tipo e o nome do arquivo. Os callbacks de abertura e erro de imagem atualizam a prévia.",
     "state": "Estado da prévia do arquivo"
   },
+  "browserView": {
+    "title": "BrowserPanelView: visualização ao vivo do navegador",
+    "description": "Compare os estados conectando, conectado, desconectado e erro do painel de visualização ao vivo do navegador.",
+    "options": "state fornece o instantâneo da conexão; hostRef recebe a tela do noVNC. Reconectar reinicia a sessão; fechar dispensa o painel.",
+    "state": "Estado da visualização do navegador"
+  },
   "session": {
     "title": "SessionInfoPopoverView · Automações da sessão",
     "description": "Veja, edite, desative e exclua tarefas com estados de carregamento e erro.",

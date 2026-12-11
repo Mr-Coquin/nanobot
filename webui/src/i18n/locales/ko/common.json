@@ -2423,6 +2423,7 @@
       "editing": "수정 중",
       "command": "명령 실행 중",
       "webSearch": "웹 검색 중",
+      "browserHandoff": "브라우저 입력 대기 중",
       "webFetch": "페이지 읽는 중",
       "subagent": "하위 작업 실행 중",
       "mcp": "{{name}} 호출 중",
@@ -2510,6 +2511,19 @@
     "routeMissing": "파일 미리보기에는 최신 gateway가 필요합니다. nanobot gateway를 다시 시작한 뒤 다시 시도하세요.",
     "resize": "파일 미리보기 크기 조절",
     "truncated": "파일이 커서 미리보기가 잘렸습니다."
+  },
+  "browserView": {
+    "aria": "브라우저 실시간 보기",
+    "title": "브라우저",
+    "open": "브라우저 열기",
+    "close": "브라우저 닫기",
+    "resize": "브라우저 패널 크기 조절",
+    "connecting": "브라우저에 연결 중...",
+    "disconnected": "브라우저 보기 연결이 끊어졌습니다.",
+    "reconnect": "다시 연결",
+    "reconnected": "브라우저 보기가 다시 연결되었습니다.",
+    "handoffTitle": "브라우저 인계",
+    "handoffOpen": "브라우저 열기"
   },
   "code": {
     "fallbackLanguage": "코드",

@@ -237,6 +237,12 @@
     "options": "state fournit l’état d’affichage ; path détermine le type et le nom du fichier. Les rappels d’ouverture et d’erreur d’image actualisent l’aperçu.",
     "state": "État de l’aperçu du fichier"
   },
+  "browserView": {
+    "title": "BrowserPanelView : vue en direct du navigateur",
+    "description": "Comparez les états connexion, connecté, déconnecté et erreur du panneau de vue en direct du navigateur.",
+    "options": "state fournit l’instantané de connexion ; hostRef reçoit le canevas noVNC. Reconnecter relance la session ; fermer masque le panneau.",
+    "state": "État de la vue du navigateur"
+  },
   "session": {
     "title": "SessionInfoPopoverView · Automatisations de session",
     "description": "Consultez, modifiez, désactivez et supprimez des tâches, avec chargement et erreurs.",

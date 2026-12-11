@@ -158,6 +158,13 @@ In a streaming reply, a Mermaid block shows source until its closing fence arriv
 
 File edits show the path and changed line counts. Change **Settings → Appearance → Edit preview** between **Summary**, inline **Diff**, and **Collapsed diff**. Click any filename to open a read-only preview tab (text previews up to 384 KiB; PNG/JPEG/GIF/WebP images up to 8 MiB; Markdown renders with a **Source** toggle; Mermaid diagrams render automatically). Right-click a file reference or tab to copy its path.
 
+### Browser live view
+
+When the gateway runs the Docker browser group (see [Deployment](./deployment.md)), a **Browser** button appears in the thread header. It opens a live view of the agent's browser beside the chat: you watch the same display the agent drives, and you can take over with keyboard and mouse to solve a CAPTCHA, log in, or type a 2FA code, then continue the conversation. On narrow screens the view covers the thread full width; on the desktop you can drag its left edge to resize it. The chat keeps running behind the panel, and several tabs or devices can watch the same display (agree on one driver at a time).
+
+The view streams over the same authenticated WebUI connection as the chat, so it needs no extra port or password and follows your reverse proxy setup. When the agent calls the `browser_request_human` tool, the request shows up in the activity as a handoff card with an **Open browser** button; clicking it opens the same panel. The panel shows the browser of the gateway you are directly connected to; remote connections do not stream their own browser view in this version.
+
+
 ### Model failures
 
 If a model call fails after automatic retries stop, any partial reply is preserved and the WebUI shows why it failed. Click **Continue** to resume from the saved conversation, or open model settings to fix credentials or switch models. Review completed tool calls before continuing, as the model may re-run tools if needed.

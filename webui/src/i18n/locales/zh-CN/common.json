@@ -2155,6 +2155,7 @@
       "editing": "编辑中",
       "command": "运行命令",
       "webSearch": "搜索网页",
+      "browserHandoff": "等待浏览器操作",
       "webFetch": "读取网页",
       "subagent": "运行子代理",
       "mcp": "调用 {{name}}",
@@ -2510,6 +2511,19 @@
     "routeMissing": "文件预览需要最新的网关。请重启 nanobot gateway 后再试。",
     "resize": "调整文件预览宽度",
     "truncated": "文件较大，当前只显示前半部分预览。"
+  },
+  "browserView": {
+    "aria": "浏览器实时视图",
+    "title": "浏览器",
+    "open": "打开浏览器",
+    "close": "关闭浏览器",
+    "resize": "调整浏览器面板大小",
+    "connecting": "正在连接浏览器...",
+    "disconnected": "浏览器视图已断开。",
+    "reconnect": "重新连接",
+    "reconnected": "浏览器视图已重新连接。",
+    "handoffTitle": "浏览器接管",
+    "handoffOpen": "打开浏览器"
   },
   "code": {
     "fallbackLanguage": "代码",

@@ -8,8 +8,10 @@ import { composerUsageSnapshots, type ComposerUsageSnapshot } from "@/lib/model-
 
 import { FilePreviewAvailabilityProvider } from "@/components/FilePreviewAvailabilityContext";
 import { LinkPreviewProvider } from "@/components/LinkPreview";
+import { BrowserPanel } from "@/components/BrowserPanel";
 import { FilePreviewPanel } from "@/components/FilePreviewPanel";
 import { PreviewPane } from "@/components/PreviewPane";
+import { Browser } from "@/icons";
 import { FileActionsProvider } from "@/components/FileActions";
 import { createFilePreviewResource } from "@/lib/file-preview-resource";
 import { SessionHandleLabel } from "@/components/SessionHandleLabel";
@@ -54,12 +56,15 @@ import { LocalToastViewport, PersistentToast, ThreadToastViewport, ToastProvider
 import { createLocalTrigger } from "./trigger-created-toast";
 import { modelFailureLine, isImageRequestFailure, resolveModelRequestFailureCopy } from "@/lib/model-request-failure";
 import { ThreadViewport, type ThreadViewportHandle } from "@/components/thread/ThreadViewport";
+import { BrowserPanelContext } from "@/components/thread/activity/browser-panel-context";
 import { ExecSessionCommandsContext } from "@/components/thread/activity/exec-session-context";
 import { execSessionCommands } from "@/components/thread/activity/exec-session-model";
 import { createSendingMessage, useNanobotStream, type SendAttachment, type SendOptions } from "@/hooks/useNanobotStream";
 import { useFilePreviewState, type FilePreviewState, type FilePreviewStore } from "@/hooks/useFilePreviewState";
+import { useBrowserPanelState } from "@/hooks/useBrowserPanelState";
 import {
   ApiError,
+  fetchBrowserViewAvailability,
   fetchFilePreviewAvailability,
   fetchFilePreview,
   fetchFileReferenceMetadata,
@@ -530,7 +535,21 @@ function ThreadShellContent({
   const visiblePreview = filePreviewClosing ? closingPreview.state : previewState;
   const activePreview = (contextSidebarOpen || subagentSidebarOpen) ? undefined : visiblePreview.tabs.find((tab) => tab.id === visiblePreview.activeId);
   const previewOpen = Boolean(activePreview);
-  const sidebarOpen = previewOpen || contextSidebarOpen || subagentSidebarOpen;
+  const browserViewCapable = webuiCapabilities.includes("webui.browser-view.v1");
+  const { state: browserPanelState, open: openBrowserPanel, close: closeBrowserPanel, setWidth: setBrowserPanelWidth } =
+    useBrowserPanelState(previewSessionKey);
+  const [browserAvailable, setBrowserAvailable] = useState(false);
+  const refreshBrowserAvailability = useCallback(() => {
+    if (!browserViewCapable) return;
+    fetchBrowserViewAvailability(getToken())
+      .then(setBrowserAvailable)
+      .catch(() => setBrowserAvailable(false));
+  }, [browserViewCapable, getToken]);
+  useEffect(() => {
+    refreshBrowserAvailability();
+  }, [refreshBrowserAvailability]);
+  const browserOpen = browserPanelState.open && browserAvailable && !contextSidebarOpen && !subagentSidebarOpen && !activePreview;
+  const sidebarOpen = previewOpen || contextSidebarOpen || subagentSidebarOpen || browserOpen;
   const [localComposerHost, setLocalComposerHost] = useState<HTMLDivElement | null>(null);
   const [composerMount] = useState(() => document.createElement("div"));
   const inlineComposer = composerPortalTarget === undefined || (!multiplePanes && sidebarOpen && composerActive);
@@ -570,6 +589,9 @@ function ThreadShellContent({
   const shellRef = useRef<HTMLElement | null>(null);
   const { width: filePreviewWidth, panelRef: previewPanelRef, startResize: handleFilePreviewResizeStart, cancelResize: cancelPreviewResize } = useFilePreviewResize(
     shellRef, previewOpen, previewState.width, setFilePreviewWidth,
+  );
+  const { width: browserPanelWidth, panelRef: browserPanelRef, startResize: handleBrowserPanelResizeStart, cancelResize: cancelBrowserPanelResize } = useFilePreviewResize(
+    shellRef, browserOpen, browserPanelState.width, setBrowserPanelWidth,
   );
   const [conversationElement, setConversationElement] = useState<HTMLDivElement | null>(null);
   const [composerSurface, setComposerSurface] = useState<HTMLDivElement | null>(null);
@@ -1371,26 +1393,43 @@ function ThreadShellContent({
     setContextSidebarOpen(false);
     setSubagentSidebarOpen(false);
     setSubagentDismissToken((token) => token + 1);
+    closeBrowserPanel();
     cancelPreviewClose();
     openFile(path);
-  }, [cancelPreviewClose, openFile]);
+  }, [cancelPreviewClose, closeBrowserPanel, openFile]);
 
   const handleContextSidebarOpenChange = useCallback((open: boolean) => {
     if (open) {
       cancelPreviewClose(); closePreview();
       setSubagentSidebarOpen(false);
       setSubagentDismissToken((token) => token + 1);
+      closeBrowserPanel();
     }
     setContextSidebarOpen(open);
-  }, [cancelPreviewClose, closePreview]);
+  }, [cancelPreviewClose, closeBrowserPanel, closePreview]);
+
+  const handleOpenBrowserPanel = useCallback(() => {
+    setContextSidebarOpen(false);
+    setSubagentSidebarOpen(false);
+    setSubagentDismissToken((token) => token + 1);
+    cancelPreviewClose(); closePreview();
+    openBrowserPanel();
+    refreshBrowserAvailability();
+  }, [cancelPreviewClose, closePreview, openBrowserPanel, refreshBrowserAvailability]);
+
+  const handleCloseBrowserPanel = useCallback(() => {
+    cancelBrowserPanelResize();
+    closeBrowserPanel();
+  }, [cancelBrowserPanelResize, closeBrowserPanel]);
 
   const handleSubagentSidebarOpenChange = useCallback((open: boolean) => {
     if (open) {
       setContextSidebarOpen(false);
+      closeBrowserPanel();
       cancelPreviewClose(); closePreview();
     }
     setSubagentSidebarOpen(open);
-  }, [cancelPreviewClose, closePreview]);
+  }, [cancelPreviewClose, closeBrowserPanel, closePreview]);
 
   const handleClosePreviewTab = useCallback((id: string) => {
     if (previewState.tabs.length === 1) handleCloseFilePreview();
@@ -1435,6 +1474,18 @@ function ThreadShellContent({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [previewOpen, headerActive, handleCloseFilePreview]);
+
+  useEffect(() => {
+    if (!browserOpen || !headerActive) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+      if (hasAnyOverlayMounted()) return;
+      event.preventDefault();
+      handleCloseBrowserPanel();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [browserOpen, headerActive, handleCloseBrowserPanel]);
 
   const handleForkFromMessage = useCallback(
     async (beforeUserIndex: number) => {
@@ -1680,11 +1731,26 @@ function ThreadShellContent({
 
   const actionsPortaled = actionsPortalTarget !== undefined;
   const goalPortaled = goalPortalTarget !== undefined;
+  const browserAction = browserViewCapable && browserAvailable ? (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      aria-label={t("browserView.open")}
+      title={t("browserView.open")}
+      aria-pressed={browserOpen}
+      onClick={handleOpenBrowserPanel}
+      className="host-no-drag h-8 w-8 shrink-0 rounded-control text-muted-foreground hover:text-foreground"
+    >
+      <Browser className={cn("h-4 w-4", browserOpen && "text-foreground")} aria-hidden />
+    </Button>
+  ) : undefined;
   const threadHeaderActions = (
     <ThreadHeaderActions
       sessionInfoAction={sessionInfoAction}
       promptNavigatorAction={promptNavigatorAction}
       actions={headerActions}
+      browserAction={browserAction}
       temporaryChatEnabled={temporaryChatEnabled}
       temporaryChatDisabled={booting || turnActive}
       onTemporaryChatEnabledChange={
@@ -1695,7 +1761,7 @@ function ThreadShellContent({
 
   const threadHeader = !hideHeader && (!actionsPortaled || (Boolean(goalElement) && !goalPortaled)) ? (
     <ThreadHeader
-      className={previewOpen ? "h-10" : undefined}
+      className={previewOpen || browserOpen ? "h-10" : undefined}
       title={title}
       goal={goalElement}
       onToggleSidebar={onToggleSidebar}
@@ -1706,6 +1772,7 @@ function ThreadShellContent({
       hideThemeButton={hideThemeButton}
       hideTitle={hideHeaderTitle}
       actions={actionsPortaled ? undefined : headerActions}
+      browserAction={actionsPortaled ? undefined : browserAction}
       minimal={!session && !loading}
       promptNavigatorAction={actionsPortaled ? undefined : promptNavigatorAction}
       sessionInfoAction={actionsPortaled ? undefined : sessionInfoAction}
@@ -1788,6 +1855,7 @@ function ThreadShellContent({
             onBegin={anchorMessageEdit}
             enabled={!!chatId && !temporary && messagesReady && historyKey === `websocket:${chatId}`}>
           <ExecSessionCommandsContext.Provider value={sessionCommands}>
+          <BrowserPanelContext.Provider value={browserViewCapable && browserAvailable ? handleOpenBrowserPanel : null}>
           <LinkPreviewProvider token={webuiCapabilities.includes("webui.link-preview.v1") ? token : undefined}>
           <ThreadViewport
             ref={viewportRef}
@@ -1872,6 +1940,7 @@ function ThreadShellContent({
             onQuoteSelection={session ? handleQuoteSelection : undefined}
           />
           </LinkPreviewProvider>
+          </BrowserPanelContext.Provider>
           </ExecSessionCommandsContext.Provider>
             </MessageEditingProvider>
           </McpCatalogContext.Provider>
@@ -1938,6 +2007,18 @@ function ThreadShellContent({
           />
         </PreviewPane>
         </FileActionsProvider>
+        </ToastProvider>
+      ) : null}
+      {browserOpen && previewSessionKey ? (
+        <ToastProvider key={`browser:${previewSessionKey}`} scopeKey={`browser:${previewSessionKey}`}>
+          <BrowserPanel
+            client={client}
+            width={browserPanelWidth}
+            panelRef={browserPanelRef}
+            onResizeStart={handleBrowserPanelResizeStart}
+            onClose={handleCloseBrowserPanel}
+            onUnavailable={refreshBrowserAvailability}
+          />
         </ToastProvider>
       ) : null}
     </section>

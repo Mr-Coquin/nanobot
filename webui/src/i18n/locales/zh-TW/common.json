@@ -2423,6 +2423,7 @@
       "editing": "編輯中",
       "command": "執行命令",
       "webSearch": "搜尋網頁",
+      "browserHandoff": "等待瀏覽器操作",
       "webFetch": "讀取網頁",
       "subagent": "執行子代理",
       "mcp": "呼叫 {{name}}",
@@ -2510,6 +2511,19 @@
     "routeMissing": "檔案預覽需要最新版本的閘道。請重新啟動 nanobot 閘道後再試一次。",
     "resize": "調整檔案預覽寬度",
     "truncated": "檔案較大，因此預覽內容已截斷。"
+  },
+  "browserView": {
+    "aria": "瀏覽器即時檢視",
+    "title": "瀏覽器",
+    "open": "開啟瀏覽器",
+    "close": "關閉瀏覽器",
+    "resize": "調整瀏覽器面板大小",
+    "connecting": "正在連線瀏覽器...",
+    "disconnected": "瀏覽器檢視已中斷。",
+    "reconnect": "重新連線",
+    "reconnected": "瀏覽器檢視已重新連線。",
+    "handoffTitle": "瀏覽器接管",
+    "handoffOpen": "開啟瀏覽器"
   },
   "code": {
     "fallbackLanguage": "程式碼",

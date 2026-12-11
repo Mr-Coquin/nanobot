@@ -22,6 +22,7 @@
     "lint": "cd .. && eslint --config webui/eslint.config.js packages/client-core webui/src webui/browser \"nanobot/channels/*/webui/**/*.{ts,tsx}\" \"nanobot/channels/*/tests/webui/**/*.{ts,tsx}\" \"scripts/check_client_import_boundaries*.mjs\" \"webui/scripts/**/*.mjs\" --max-warnings 0 && bun webui/scripts/check-locale-copy.mjs"
   },
   "dependencies": {
+    "@novnc/novnc": "1.7.0",
     "@pierre/diffs": "1.6.4",
     "@pierre/highlights": "0.4.0",
     "@radix-ui/react-alert-dialog": "^1.1.4",

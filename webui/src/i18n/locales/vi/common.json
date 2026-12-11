@@ -2423,6 +2423,7 @@
       "editing": "Đang sửa",
       "command": "Đang chạy lệnh",
       "webSearch": "Đang tìm web",
+      "browserHandoff": "Đang chờ thao tác trong trình duyệt",
       "webFetch": "Đang đọc trang",
       "subagent": "Đang chạy tác vụ con",
       "mcp": "Đang gọi {{name}}",
@@ -2510,6 +2511,19 @@
     "routeMissing": "Xem trước tệp cần gateway mới nhất. Hãy khởi động lại nanobot gateway rồi thử lại.",
     "resize": "Đổi kích thước bản xem trước tệp",
     "truncated": "Bản xem trước bị cắt vì tệp này lớn."
+  },
+  "browserView": {
+    "aria": "Xem trực tiếp trình duyệt",
+    "title": "Trình duyệt",
+    "open": "Mở trình duyệt",
+    "close": "Đóng trình duyệt",
+    "resize": "Thay đổi kích thước bảng trình duyệt",
+    "connecting": "Đang kết nối tới trình duyệt...",
+    "disconnected": "Chế độ xem trình duyệt đã ngắt kết nối.",
+    "reconnect": "Kết nối lại",
+    "reconnected": "Chế độ xem trình duyệt đã kết nối lại.",
+    "handoffTitle": "Bàn giao trình duyệt",
+    "handoffOpen": "Mở trình duyệt"
   },
   "code": {
     "fallbackLanguage": "mã",

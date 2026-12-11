@@ -237,6 +237,12 @@
     "options": "state 为显示快照；path 决定文件类型和名称；图片打开与失败回调更新当前预览。",
     "state": "文件预览状态"
   },
+  "browserView": {
+    "title": "BrowserPanelView：浏览器实时视图",
+    "description": "比较浏览器实时视图面板的连接中、已连接、已断开和错误状态。",
+    "options": "state 提供连接快照；hostRef 接收 noVNC 画布。重新连接会重启会话；关闭会收起面板。",
+    "state": "浏览器视图状态"
+  },
   "session": {
     "title": "SessionInfoPopoverView · 会话任务",
     "description": "查看、编辑、停用和删除会话任务。",

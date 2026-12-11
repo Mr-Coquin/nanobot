@@ -31,6 +31,7 @@ from nanobot.config_base import Base
 from nanobot.runtime_admission import RuntimeMaintenanceError
 from nanobot.session.display_history import MAX_HISTORY_FACT_BYTES
 from nanobot.webui.active_dialogue_feed import ActiveDialogueFeed
+from nanobot.webui.browser_view import BROWSER_VIEW_PATH
 from nanobot.webui.gateway_services import GatewayServices
 from nanobot.webui.http_utils import (
     normalize_config_path as _normalize_config_path,
@@ -105,6 +106,11 @@ def _is_routing_assertion_header(value: str) -> bool:
     normalized = value.casefold()
     return normalized in _ROUTING_ASSERTION_HEADERS or normalized.startswith("x-forwarded-")
 
+
+
+def _select_optional_binary_subprotocol(connection: Any, subprotocols: Sequence[str]) -> str | None:
+    """Accept noVNC's ``binary`` subprotocol when offered; chat clients offer none."""
+    return "binary" if "binary" in subprotocols else None
 
 class TrustedProxyAuthConfig(Base):
     """Authentication assertions accepted from explicitly trusted proxy peers."""
@@ -697,6 +703,11 @@ class WebSocketChannel(BaseChannel):
             return response
 
         async def handler(connection: ServerConnection) -> None:
+            request = connection.request
+            got, _ = _parse_request_path(request.path if request else "/")
+            if got == BROWSER_VIEW_PATH:
+                await self.gateway.browser_view.proxy(connection)
+                return
             await self._connection_loop(connection)
 
         from aiohttp import web
@@ -743,6 +754,7 @@ class WebSocketChannel(BaseChannel):
                             max_size=self.config.max_message_bytes,
                             ping_interval=self.config.ping_interval_s,
                             ping_timeout=self.config.ping_timeout_s,
+                            select_subprotocol=_select_optional_binary_subprotocol,
                             logger=ws_logger,
                         )
                         with suppress(OSError):
@@ -764,6 +776,7 @@ class WebSocketChannel(BaseChannel):
                             max_size=self.config.max_message_bytes,
                             ping_interval=self.config.ping_interval_s,
                             ping_timeout=self.config.ping_timeout_s,
+                            select_subprotocol=_select_optional_binary_subprotocol,
                             ssl=ssl_context,
                             logger=ws_logger,
                         )

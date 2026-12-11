@@ -2423,6 +2423,7 @@
       "editing": "Editando",
       "command": "Ejecutando comando",
       "webSearch": "Buscando en la web",
+      "browserHandoff": "Esperando entrada en el navegador",
       "webFetch": "Leyendo página",
       "subagent": "Ejecutando subtarea",
       "mcp": "Llamando a {{name}}",
@@ -2510,6 +2511,19 @@
     "routeMissing": "La vista previa necesita el gateway más reciente. Reinicia nanobot gateway e inténtalo de nuevo.",
     "resize": "Cambiar el tamaño de la vista previa",
     "truncated": "La vista previa está truncada porque el archivo es grande."
+  },
+  "browserView": {
+    "aria": "Vista en vivo del navegador",
+    "title": "Navegador",
+    "open": "Abrir navegador",
+    "close": "Cerrar navegador",
+    "resize": "Redimensionar el panel del navegador",
+    "connecting": "Conectando al navegador...",
+    "disconnected": "La vista del navegador se desconectó.",
+    "reconnect": "Reconectar",
+    "reconnected": "La vista del navegador se reconectó.",
+    "handoffTitle": "Relevo en el navegador",
+    "handoffOpen": "Abrir navegador"
   },
   "code": {
     "fallbackLanguage": "código",

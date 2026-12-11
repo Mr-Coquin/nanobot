@@ -42,6 +42,7 @@ from nanobot.session.session_handles import (
 from nanobot.utils.cancellation import shield_and_drain
 from nanobot.utils.network_address import local_url_authority
 from nanobot.webui.automation_routes import WebUIAutomationRoutes
+from nanobot.webui.browser_view import BROWSER_VIEW_PATH, BrowserViewService
 from nanobot.webui.channel_history import (
     ChannelHistoryMedia,
     ChannelHistoryPage,
@@ -400,6 +401,7 @@ class GatewayHTTPHandler:
         skills_workspace_path: Path,
         disabled_skills: set[str] | None = None,
         automation_routes: WebUIAutomationRoutes,
+        browser_view: BrowserViewService,
         channel_feature_action: Callable[..., Any] | None = None,
         channel_runtime_status: Callable[[], dict[str, Any]] | None = None,
         mcp_runtime_snapshot: Callable[[], MCPRuntimeSnapshot] | None = None,
@@ -440,6 +442,7 @@ class GatewayHTTPHandler:
         self.request_gateway_stop = request_gateway_stop
         self.discard_session = discard_session
         self.subagent_service = subagent_service
+        self.browser_view = browser_view
         self._skill_install_lock = asyncio.Lock()
         self.automation_routes = automation_routes
         self._log = log
@@ -1588,7 +1591,31 @@ class GatewayHTTPHandler:
             return self.workspaces.restricted_default_scope()
         return None
 
+    async def _handle_browser_view_ticket(self, connection: Any) -> MutationResult:
+        if not await self.browser_view.available():
+            return MutationResult.failure(404, "browser view unavailable")
+        if not self.tokens.can_issue():
+            return MutationResult.failure(503, "too many outstanding tokens")
+        ttl_s = self.config.token_ttl_s
+        token = self.tokens.issue_token(ttl_s, audience="webui")
+        headers = getattr(getattr(connection, "request", None), "headers", None) or Headers()
+        base = urlsplit(self._bootstrap_ws_url(headers))
+        return MutationResult.success({
+            "token": token,
+            "expires_in": ttl_s,
+            "ws_path": BROWSER_VIEW_PATH,
+            "ws_url": urlunsplit((base.scheme, base.netloc, BROWSER_VIEW_PATH, "", "")),
+        })
+
+    async def _handle_browser_view_status(self, request: WsRequest) -> Response:
+        if not self.check_api_token(request):
+            return _http_error(401, "Unauthorized")
+        available = await self.browser_view.available()
+        return _http_json_response({"available": available}, extra_headers=_NO_STORE_HEADERS)
+
     async def _dispatch_misc_routes(self, request: WsRequest, got: str) -> Response | None:
+        if got == "/api/webui/browser-view":
+            return await self._handle_browser_view_status(request)
         if got == "/api/sessions":
             return await self._handle_sessions_list(request)
         if got == "/api/commands":
@@ -1974,6 +2001,10 @@ class GatewayHTTPHandler:
         "subagent.cancel": _WebUIDirectMutation(
             "/api/webui/subagents/cancel",
             lambda self, _conn, _hdrs, payload, _params: self._handle_subagent_cancel(payload),
+        ),
+        "browser_view.ticket": _WebUIDirectMutation(
+            "/api/webui/browser-view/ticket",
+            lambda self, conn, _hdrs, _payload, _params: self._handle_browser_view_ticket(conn),
         ),
         "skill.install": _WebUIDirectMutation(
             "/api/webui/skills/install",

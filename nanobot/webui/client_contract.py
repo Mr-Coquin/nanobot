@@ -32,6 +32,7 @@ MODEL_PRESET_SAVE_CAPABILITY = "webui.model-preset-save.v1"
 MODEL_OPTIONS_CAPABILITY = "webui.model-options.v1"
 SUBAGENT_CAPABILITY = "webui.subagents.v1"
 SUBAGENT_HISTORY_CAPABILITY = "webui.subagents.history.v1"
+BROWSER_VIEW_CAPABILITY = "webui.browser-view.v1"
 
 
 class Compatibility(TypedDict):
@@ -53,6 +54,7 @@ def webui_contract(*, can_stop_gateway: bool = False) -> dict[str, object]:
             PROMPT_NAVIGATION_CAPABILITY, CONTEXT_GRAPH_REFERENCES_CAPABILITY,
             SANDBOX_SETTINGS_CAPABILITY, MODEL_PRESET_SAVE_CAPABILITY, MODEL_OPTIONS_CAPABILITY,
             SUBAGENT_CAPABILITY, SUBAGENT_HISTORY_CAPABILITY,
+            BROWSER_VIEW_CAPABILITY,
             *([GATEWAY_STOP_CAPABILITY] if can_stop_gateway else []),
         ],
     }

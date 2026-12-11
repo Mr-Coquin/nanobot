@@ -193,6 +193,7 @@ export default defineConfig(({ mode }) => {
       dedupe: ["react", "react-dom", "react-i18next", "qrcode"],
     },
     optimizeDeps: {
+      esbuildOptions: { supported: { "top-level-await": true } },
       // Pre-bundle Dialog up front, including lazy settings/sheets. Excluding
       // it splits its layer/focus state from optimized Popover and DropdownMenu,
       // so nested overlays can dismiss the wrong layer in development.
@@ -205,6 +206,10 @@ export default defineConfig(({ mode }) => {
         "pele/lazy", "saxes", "css-tree/parser", "css-tree/walker", "css-tree/generator",
       ],
     },
+    // noVNC detects WebCodecs support with a top-level await. It only loads in the
+    // lazy Browser panel chunk, and every browser that can run that panel supports
+    // top-level await, so let esbuild keep it instead of failing the build target.
+    esbuild: { supported: { "top-level-await": true } },
     worker: { format: "es", plugins: () => [specializePierreDiffWorker()] },
     build: {
       outDir: path.resolve(__dirname, "../nanobot/web/dist"),

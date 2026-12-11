@@ -1837,6 +1837,14 @@ export type FilePreviewPayload = FilePreviewMetadata & (
   | { kind: "image"; mime_type: string; data_url: string }
 );
 
+/** One-time credential for the browser live-view WebSocket, issued over the chat socket. */
+export interface BrowserViewTicket {
+  token: string;
+  expires_in: number;
+  ws_path: string;
+  ws_url: string;
+}
+
 export type Outbound =
   | import("../../../packages/client-core/gateway-requests").GatewayRequest
   | { type: "attach"; chat_id: string; include_streams?: true }

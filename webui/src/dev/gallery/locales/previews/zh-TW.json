@@ -237,6 +237,12 @@
     "options": "state 為顯示快照；path 決定檔案類型與名稱；圖片開啟與失敗回呼更新目前預覽。",
     "state": "檔案預覽狀態"
   },
+  "browserView": {
+    "title": "BrowserPanelView：瀏覽器即時檢視",
+    "description": "比較瀏覽器即時檢視面板的連線中、已連線、已中斷和錯誤狀態。",
+    "options": "state 提供連線快照；hostRef 接收 noVNC 畫布。重新連線會重啟工作階段；關閉會收合面板。",
+    "state": "瀏覽器檢視狀態"
+  },
   "session": {
     "title": "SessionInfoPopoverView · 對話任務",
     "description": "查看、編輯、停用與刪除對話任務。",

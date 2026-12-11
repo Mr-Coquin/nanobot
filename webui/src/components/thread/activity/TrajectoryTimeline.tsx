@@ -16,6 +16,7 @@ import type { CliAppInfo, ToolProgressEvent } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 import { compactActivityPath, redactShellCommand } from "./activity-text";
+import { BrowserHandoffRow } from "./BrowserHandoffRow";
 import { CliAppLogoMark } from "./CliAppLogoMark";
 import { DiffPair } from "./DiffPair";
 import { ExecSessionCommandsContext } from "./exec-session-context";
@@ -482,6 +483,16 @@ function TrajectoryRowItem({
           </div>
         ) : null}
       </div>
+    );
+  }
+
+  if (payload.type === "browser-handoff") {
+    return (
+      <BrowserHandoffRow
+        reason={payload.reason}
+        anchorIndex={row.index}
+        error={row.status === "error"}
+      />
     );
   }
 

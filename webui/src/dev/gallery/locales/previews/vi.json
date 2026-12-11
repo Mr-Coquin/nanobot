@@ -237,6 +237,12 @@
     "options": "state cung cấp trạng thái hiển thị; path xác định loại và tên tệp. Hàm gọi lại mở ảnh và lỗi ảnh cập nhật bản xem trước.",
     "state": "Trạng thái xem trước tệp"
   },
+  "browserView": {
+    "title": "BrowserPanelView: xem trực tiếp trình duyệt",
+    "description": "So sánh các trạng thái đang kết nối, đã kết nối, đã ngắt kết nối và lỗi của bảng xem trực tiếp trình duyệt.",
+    "options": "state cung cấp ảnh chụp kết nối; hostRef nhận canvas noVNC. Kết nối lại khởi động lại phiên; đóng sẽ ẩn bảng.",
+    "state": "Trạng thái xem trình duyệt"
+  },
   "session": {
     "title": "SessionInfoPopoverView · Tác vụ tự động của phiên",
     "description": "Xem, sửa, tắt và xóa tác vụ với trạng thái đang tải và lỗi.",

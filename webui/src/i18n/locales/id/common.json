@@ -2423,6 +2423,7 @@
       "editing": "Mengedit",
       "command": "Menjalankan perintah",
       "webSearch": "Mencari di web",
+      "browserHandoff": "Menunggu masukan di browser",
       "webFetch": "Membaca halaman",
       "subagent": "Menjalankan subtugas",
       "mcp": "Memanggil {{name}}",
@@ -2510,6 +2511,19 @@
     "routeMissing": "Pratinjau file memerlukan gateway terbaru. Mulai ulang nanobot gateway lalu coba lagi.",
     "resize": "Ubah ukuran pratinjau file",
     "truncated": "Pratinjau dipotong karena file ini besar."
+  },
+  "browserView": {
+    "aria": "Tampilan langsung browser",
+    "title": "Browser",
+    "open": "Buka browser",
+    "close": "Tutup browser",
+    "resize": "Ubah ukuran panel browser",
+    "connecting": "Menghubungkan ke browser...",
+    "disconnected": "Tampilan browser terputus.",
+    "reconnect": "Hubungkan kembali",
+    "reconnected": "Tampilan browser tersambung kembali.",
+    "handoffTitle": "Serah terima browser",
+    "handoffOpen": "Buka browser"
   },
   "code": {
     "fallbackLanguage": "kode",

@@ -2423,6 +2423,7 @@
       "editing": "Modification",
       "command": "Exécution de commande",
       "webSearch": "Recherche web",
+      "browserHandoff": "En attente d’action dans le navigateur",
       "webFetch": "Lecture de page",
       "subagent": "Sous-tâche en cours",
       "mcp": "Appel à {{name}}",
@@ -2510,6 +2511,19 @@
     "routeMissing": "L’aperçu du fichier nécessite le dernier gateway. Redémarrez nanobot gateway puis réessayez.",
     "resize": "Redimensionner l’aperçu du fichier",
     "truncated": "L’aperçu est tronqué car le fichier est volumineux."
+  },
+  "browserView": {
+    "aria": "Vue en direct du navigateur",
+    "title": "Navigateur",
+    "open": "Ouvrir le navigateur",
+    "close": "Fermer le navigateur",
+    "resize": "Redimensionner le panneau du navigateur",
+    "connecting": "Connexion au navigateur...",
+    "disconnected": "La vue du navigateur est déconnectée.",
+    "reconnect": "Reconnecter",
+    "reconnected": "La vue du navigateur est reconnectée.",
+    "handoffTitle": "Relais navigateur",
+    "handoffOpen": "Ouvrir le navigateur"
   },
   "code": {
     "fallbackLanguage": "code",

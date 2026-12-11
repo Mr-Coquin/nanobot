@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { ActivityStep } from "@/components/thread/activity/ActivityStep";
 import { useSubagentTasks } from "@/components/thread/subagent-tasks-context";
 import { coalesceActivityMessages } from "@/components/thread/activity/activity-message-model";
+import { BrowserHandoffRow } from "@/components/thread/activity/BrowserHandoffRow";
 import {
   compactActivityPath,
   redactShellCommand,
@@ -544,6 +545,8 @@ function latestTrajectoryPreview(
         if (source) return <WebActivityRow key={`${row.id}:${source.href}`} {...source} />;
         return <WebSearchActionRow key={row.id} run={payload.run} turnActive />;
       }
+      case "browser-handoff":
+        return <BrowserHandoffRow key={row.id} reason={payload.reason} error={row.status === "error"} />;
       case "exec-session":
         return <ExecSessionPreviewRow key={row.id} event={payload.event} commandOverride={payload.commandOverride} />;
       case "exec-session-checks": {

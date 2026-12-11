@@ -14,6 +14,7 @@ from nanobot.channels.websocket.attachment_store import AttachmentStore
 from nanobot.config.loader import get_config_path
 from nanobot.config.paths import get_media_dir
 from nanobot.webui.automation_routes import WebUIAutomationRoutes
+from nanobot.webui.browser_view import BrowserViewService
 from nanobot.webui.gateway_endpoint import WebUIGatewayEndpoint
 from nanobot.webui.gateway_tokens import GatewayTokenStore
 from nanobot.webui.ingress_policy import DEFAULT_WEBUI_INGRESS_POLICY, WebUIIngressPolicy
@@ -49,6 +50,7 @@ class GatewayServices:
 
     http: GatewayHTTPHandler
     endpoint: WebUIGatewayEndpoint
+    browser_view: BrowserViewService
     settings: WebUISettingsServices
     tokens: GatewayTokenStore
     media: WebUIMediaGateway
@@ -152,6 +154,7 @@ def build_gateway_services(
         logger=logger,
     )
     session_projection = WebUISessionProjection(session_manager, log=logger)
+    browser_view = BrowserViewService(log=logger)
     http = GatewayHTTPHandler(
         config=config,
         session_manager=session_manager,
@@ -187,12 +190,14 @@ def build_gateway_services(
         request_gateway_stop=request_gateway_stop,
         discard_session=discard_session,
         subagent_service=subagent_service,
+        browser_view=browser_view,
         log=logger,
     )
-    endpoint = WebUIGatewayEndpoint(config=config, http=http, tokens=tokens)
+    endpoint = WebUIGatewayEndpoint(config=config, http=http, tokens=tokens, browser_view=browser_view)
     return GatewayServices(
         http=http,
         endpoint=endpoint,
+        browser_view=browser_view,
         settings=settings,
         tokens=tokens,
         media=media,

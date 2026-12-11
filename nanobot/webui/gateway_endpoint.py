@@ -9,6 +9,7 @@ from websockets.asyncio.server import ServerConnection
 from websockets.http11 import Request as WsRequest
 
 from nanobot.runtime_admission import RuntimeMaintenanceError
+from nanobot.webui.browser_view import BROWSER_VIEW_PATH, BrowserViewService
 from nanobot.webui.gateway_tokens import GatewayTokenStore
 from nanobot.webui.http_utils import (
     is_trusted_proxy_authenticated_request,
@@ -43,10 +44,12 @@ class WebUIGatewayEndpoint:
         config: WebSocketConfig,
         http: GatewayHTTPHandler,
         tokens: GatewayTokenStore,
+        browser_view: BrowserViewService,
     ) -> None:
         self._config = config
         self._http = http
         self._tokens = tokens
+        self._browser_view = browser_view
         self.webui_connections: set[ServerConnection] = set()
 
     async def process_request(
@@ -76,6 +79,15 @@ class WebUIGatewayEndpoint:
             if not is_allowed(client_id):
                 return connection.respond(403, "Forbidden")
             return self.authorize_websocket_handshake(connection, query, request.headers)
+        if got == BROWSER_VIEW_PATH and is_websocket_upgrade(request):
+            authorized = self.authorize_websocket_handshake(connection, query, request.headers)
+            if authorized is not None:
+                return authorized
+            # View connections carry binary VNC frames, not WebUI JSON broadcasts.
+            self.discard_connection(connection)
+            if not await self._browser_view.available():
+                return connection.respond(404, "Browser view unavailable")
+            return None
         return await self._http.dispatch(connection, request)
 
     def authorize_websocket_handshake(

@@ -237,6 +237,12 @@
     "options": "state supplies a display snapshot; path determines the file type and name. Image open and error callbacks update the preview.",
     "state": "File preview state"
   },
+  "browserView": {
+    "title": "BrowserPanelView: Browser live view",
+    "description": "Compare connecting, connected, disconnected and error states of the browser live-view panel.",
+    "options": "state supplies the connection snapshot; hostRef receives the noVNC canvas. Reconnect restarts the session; close dismisses the panel.",
+    "state": "Browser view state"
+  },
   "session": {
     "title": "SessionInfoPopoverView · Session automations",
     "description": "View, edit, disable and delete jobs, with loading and error states.",

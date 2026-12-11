@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { AutomationDeletionProvider } from "@/components/AutomationDeletion";
 import { ToastProvider } from "@/components/ui/toast";
+import { BrowserPanelView, type BrowserPanelViewState } from "@/components/BrowserPanelView";
 import { FilePreviewPanelView, type FilePreviewPanelState } from "@/components/FilePreviewPanelView";
 import { SessionInfoPopoverView } from "@/components/thread/SessionInfoPopoverView";
 import { SubagentThreadView } from "@/components/thread/SubagentThreadView";
@@ -102,10 +103,45 @@ function SubagentPreview() {
   </div>;
 }
 
+function BrowserPreview() {
+  const { t } = useGalleryTranslation();
+  const [mode, setMode] = useState<"connecting" | "connected" | "disconnected" | "error">("connected");
+  const state: BrowserPanelViewState = mode === "error" ? { status: "error" } : { status: mode };
+  const hostRef = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    node.replaceChildren();
+    if (mode !== "connected") return;
+    const canvas = document.createElement("canvas");
+    canvas.width = 1366;
+    canvas.height = 900;
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
+    canvas.style.objectFit = "contain";
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(0, 0, 1366, 900);
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "48px sans-serif";
+      ctx.fillText("nanobot browser", 80, 120);
+    }
+    node.appendChild(canvas);
+  }, [mode]);
+  return <div className="space-y-4">
+    <StatePicker label={t("previews.browserView.state")} value={mode} options={["connecting", "connected", "disconnected", "error"]} onChange={setMode} />
+    <div className="relative flex h-[32rem] flex-col overflow-hidden rounded-control border [container-type:inline-size]">
+      <BrowserPanelView state={state} width={544} hostRef={hostRef} onResizeStart={() => {}} onClose={() => {}} onReconnect={() => setMode("connecting")} />
+    </div>
+  </div>;
+}
+
 export const contentExamples: ComponentExample[] = [
   { title: "previews.filePreview.title", files: ["webui/src/components/FilePreviewPanelView.tsx"], Preview: FilePreview,
     description: "previews.filePreview.description", options: "previews.filePreview.options",
     code: '<FilePreviewPanelView path={path} state={previewState} imageOpen={imageOpen} onImageOpenChange={setImageOpen} onImageError={reportImageError} />' },
+  { title: "previews.browserView.title", files: ["webui/src/components/BrowserPanelView.tsx"], Preview: BrowserPreview,
+    description: "previews.browserView.description", options: "previews.browserView.options",
+    code: '<BrowserPanelView state={state} width={width} hostRef={hostRef} onResizeStart={startResize} onClose={close} onReconnect={reconnect} />' },
   { title: "previews.session.title", files: ["webui/src/components/thread/SessionInfoPopoverView.tsx"], Preview: SessionPreview,
     description: "previews.session.description", options: "previews.session.options",
     code: '<SessionInfoPopoverView jobs={jobs} loading={loading} loadFailed={failed} now={now} onAction={act} onEdit={edit} onOpenCalendar={openCalendar} />' },

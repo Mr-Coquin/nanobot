@@ -74,12 +74,12 @@ NANOBOT_SYSTEM_TOOLS=<group>,<group> docker compose build
 
 | Group | Installs | Use it for |
 | --- | --- | --- |
-| `browser` | Chromium + Playwright MCP, live view (Xvfb, x11vnc, noVNC) | Browsing sites, filling forms, screenshots, human takeover |
+| `browser` | Chromium + Playwright MCP, virtual display with a built-in live view (Xvfb, x11vnc) | Browsing sites, filling forms, screenshots, human takeover |
 
 <details>
 <summary>Use the browser group</summary>
 
-The group adds about 2.1 GB to the image and installs a `nanobot-browser-mcp` wrapper. Add the server to `~/.nanobot/config.json`, then restart the gateway:
+The group adds about 2.1 GB to the image and installs a `nanobot-browser-mcp` wrapper. When the gateway starts and finds the wrapper on disk, it registers the `browser` MCP server automatically and logs one line; you do not need a `config.json` entry. A manually configured `browser` server always wins, so you can still customize `args` or `toolTimeout`:
 
 ```json
 {
@@ -100,46 +100,31 @@ The group adds about 2.1 GB to the image and installs a `nanobot-browser-mcp` wr
 - **No browser sandbox:** Pages run without a Chromium sandbox inside the container, so do not point the browser at untrusted sites with logged-in sessions.
 
 <details>
-<summary>Takeover mode: let a human finish a step</summary>
+<summary>Browser live view: let a human finish a step</summary>
 
-`NANOBOT_BROWSER_TAKEOVER=1` runs the browser headed on a virtual display and serves a password-protected live view (Xvfb, x11vnc, noVNC). A person can then solve a CAPTCHA, log in or type a one-time code, and the agent continues in the same browser. Without the variable the wrapper stays headless and isolated.
+Takeover is the group's default: the browser runs headed on a virtual display (Xvfb), and x11vnc serves that display on container loopback only. The WebUI gateway proxies it over its authenticated WebSocket, so a person can solve a CAPTCHA, log in or type a one-time code in the **Browser** panel of the WebUI, and the agent continues in the same browser. No view port is published, there is no VNC password, and no raw URL is handed out: anyone who can open the panel already holds a WebUI login.
 
-The MCP client passes only a small environment allowlist to stdio servers, so set the variables in the server's `env` block, not only in Compose. `${VAR}` references are resolved from the gateway environment, which keeps the password out of `config.json`. Extend the `browser` entry above:
+To opt out and run a plain headless browser, set `NANOBOT_BROWSER_HEADLESS=1`. The MCP client passes only a small environment allowlist to stdio servers, so set it in the server's `env` block; `${VAR}` references are resolved from the gateway environment:
 
 ```json
 "browser": {
   "command": "nanobot-browser-mcp",
   "args": [],
   "env": {
-    "NANOBOT_BROWSER_TAKEOVER": "1",
-    "NANOBOT_BROWSER_VNC_PASSWORD": "${NANOBOT_BROWSER_VNC_PASSWORD}"
+    "NANOBOT_BROWSER_HEADLESS": "1"
   },
   "toolTimeout": 120
 }
 ```
 
-In `docker-compose.yml`, add the password to `environment` and the view port to `ports` of `nanobot-gateway`, keeping the port bound to loopback:
-
-```yaml
-services:
-  nanobot-gateway:
-    environment:
-      NANOBOT_BROWSER_VNC_PASSWORD: ${NANOBOT_BROWSER_VNC_PASSWORD:-}
-    ports:
-      - 127.0.0.1:6080:6080
-```
-
-Export `NANOBOT_BROWSER_VNC_PASSWORD` (at least 8 characters) on the host, then run `docker compose up -d` to recreate the gateway. `NANOBOT_BROWSER_VIEW_PORT` in the same `env` block moves the view off `6080`; publish that port instead.
-
-- **Open the live view:** Reach the host over an SSH tunnel (`ssh -L 6080:127.0.0.1:6080 user@HOST`), Tailscale, or a reverse proxy with TLS, then open `http://127.0.0.1:6080/vnc.html`, click **Connect** and enter the password. Never expose the port publicly: VNC traffic is unencrypted and only the first 8 password characters are used, so anyone who reaches the port and knows the password controls the browser.
+- **Open the live view:** Click the **Browser** button in the WebUI thread header (it appears when the browser is running) or **Open browser** on a handoff card. Several tabs or devices can watch and drive the same display; inputs from all viewers land on one display, so agree on one driver at a time.
 - **Persistent profile:** Takeover mode drops `--isolated` and keeps the profile in `~/.nanobot/workspace/browser/profile`, so logins survive restarts and stay readable in the workspace. Treat that directory as a secret and delete it to sign out everywhere. Only one MCP client can use the profile at a time.
 - **Window:** No window manager is installed. Playwright sizes the window to a 1280x720 viewport plus Chromium's toolbar, which fits the 1366x900 virtual display; the window cannot be moved or maximized.
-- **Helpers and logs:** Xvfb, x11vnc and websockify start once and are reused after an MCP restart. Their logs are `/tmp/nanobot-browser-*.log`. A changed password takes effect after the container restarts.
-- **Image size:** The live-view stack adds roughly 300 MB on top of the browser group.
+- **Helpers and logs:** Xvfb and x11vnc start when the MCP server first connects and are reused after an MCP restart. Their logs are `/tmp/nanobot-browser-*.log`.
 
-**Teach the agent to hand over:** Playwright MCP has no "ask the human" tool, so add an instruction to your `AGENTS.md` or skill, for example:
+**Teach the agent to hand over:** the gateway provides a `browser_request_human` tool whenever the browser group is installed. Add an instruction to your `AGENTS.md` or skill, for example:
 
-> When a page needs a CAPTCHA, login, 2FA code or payment confirmation, stop, send the user the live view link `http://127.0.0.1:6080/vnc.html` (or their tunnel/proxy URL) and ask them to finish the step, then wait for their reply before continuing.
+> When a page needs a CAPTCHA, login, 2FA code or payment confirmation, call `browser_request_human` with what you need, end your turn, and wait for the user's reply before continuing. The user finishes the step in the WebUI Browser panel.
 
 </details>
 

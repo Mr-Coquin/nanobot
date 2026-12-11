@@ -2156,6 +2156,7 @@
       "editing": "Editing",
       "command": "Running command",
       "webSearch": "Searching web",
+      "browserHandoff": "Waiting for browser input",
       "webFetch": "Reading page",
       "subagent": "Running subtask",
       "mcp": "Calling {{name}}",
@@ -2510,6 +2511,19 @@
     "routeMissing": "File preview needs the latest gateway. Restart nanobot gateway and try again.",
     "resize": "Resize file preview",
     "truncated": "Preview is truncated because this file is large."
+  },
+  "browserView": {
+    "aria": "Browser live view",
+    "title": "Browser",
+    "open": "Open browser",
+    "close": "Close browser",
+    "resize": "Resize browser panel",
+    "connecting": "Connecting to the browser...",
+    "disconnected": "Browser view disconnected.",
+    "reconnect": "Reconnect",
+    "reconnected": "Browser view reconnected.",
+    "handoffTitle": "Browser handoff",
+    "handoffOpen": "Open browser"
   },
   "code": {
     "fallbackLanguage": "code",
