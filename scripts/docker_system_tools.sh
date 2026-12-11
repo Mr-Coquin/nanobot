@@ -46,6 +46,42 @@ install_node() {
 
 for tool in $TOOLS; do
     case "$tool" in
+        browser)
+            install_node
+            # Browsers come from the explicit install below, not npm lifecycle scripts.
+            PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install -g @playwright/mcp@0.0.87
+            # Drive the Playwright CLI shipped inside the installed package tree so the
+            # Chromium build matches the Playwright version @playwright/mcp depends on.
+            npm_root=$(npm root -g)
+            playwright_cli=
+            for candidate in \
+                "$npm_root/playwright-core/cli.js" \
+                "$npm_root/@playwright/mcp/node_modules/playwright-core/cli.js" \
+                "$npm_root/playwright/cli.js" \
+                "$npm_root/@playwright/mcp/node_modules/playwright/cli.js"
+            do
+                if [ -f "$candidate" ]; then
+                    playwright_cli=$candidate
+                    break
+                fi
+            done
+            [ -n "$playwright_cli" ] || { echo "browser: no Playwright CLI under $npm_root" >&2; exit 1; }
+            # Shared path, readable by the runtime user (uid 1000) that starts the MCP server.
+            PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright node "$playwright_cli" install --with-deps chromium
+            chmod -R a+rX /opt/ms-playwright
+            cat > /usr/local/bin/nanobot-browser-mcp <<'EOF'
+#!/bin/sh
+# Headless Chromium over MCP. Installed by NANOBOT_SYSTEM_TOOLS=browser.
+set -eu
+export PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
+output_dir="${HOME:-/home/nanobot}/.nanobot/workspace/browser"
+mkdir -p "$output_dir"
+# The container drops all capabilities, so Chromium cannot start its own sandbox.
+exec playwright-mcp --headless --browser chromium --isolated --no-sandbox \
+    --output-dir "$output_dir" "$@"
+EOF
+            chmod +x /usr/local/bin/nanobot-browser-mcp
+            ;;
         *)
             echo "Unknown NANOBOT_SYSTEM_TOOLS entry: $tool" >&2
             exit 1

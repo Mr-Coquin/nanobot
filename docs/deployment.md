@@ -74,6 +74,32 @@ NANOBOT_SYSTEM_TOOLS=<group>,<group> docker compose build
 
 | Group | Installs | Use it for |
 | --- | --- | --- |
+| `browser` | Headless Chromium + Playwright MCP | Browsing sites, filling forms, screenshots |
+
+<details>
+<summary>Use the browser group</summary>
+
+The group adds about 1.8 GB to the image and installs a `nanobot-browser-mcp` wrapper. Add the server to `~/.nanobot/config.json`, then restart the gateway:
+
+```json
+{
+  "tools": {
+    "mcpServers": {
+      "browser": {
+        "command": "nanobot-browser-mcp",
+        "args": [],
+        "toolTimeout": 120
+      }
+    }
+  }
+}
+```
+
+- **Memory:** Chromium needs room to render pages. Raise `deploy.resources.limits.memory` for `nanobot-gateway` in `docker-compose.yml` to at least `2G`.
+- **Output files:** Screenshots and other browser output go to `~/.nanobot/workspace/browser`. Add `--output-dir` to `args` to write them elsewhere.
+- **No browser sandbox:** Pages run without a Chromium sandbox inside the container, so do not point the browser at untrusted sites with logged-in sessions.
+
+</details>
 
 - **Remote access tip:** For a remote server, either restrict port `8765` with a firewall or connect over an SSH tunnel (`ssh -L 8765:127.0.0.1:8765 user@HOST`) and open `http://127.0.0.1:8765` locally.
 
