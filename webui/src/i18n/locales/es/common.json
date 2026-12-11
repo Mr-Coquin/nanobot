@@ -2090,6 +2090,8 @@
       "attachImage": "Adjuntar archivos",
       "readAloud": "Leer respuestas en voz alta",
       "readAloudHint": "Lee en voz alta las respuestas del agente en este navegador. Anula el modo de respuesta de los ajustes de Respuestas de voz.",
+      "readAloudOff": "Respuestas de voz desactivadas: pulsa para activar",
+      "readAloudOn": "Respuestas de voz activadas: pulsa para silenciar",
       "tools": {
         "voice": "Entrada de voz"
       },

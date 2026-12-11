@@ -2090,6 +2090,8 @@
       "attachImage": "Đính kèm tệp",
       "readAloud": "Đọc to câu trả lời",
       "readAloudHint": "Đọc to câu trả lời của tác nhân trong trình duyệt này. Ghi đè chế độ trả lời trong cài đặt Trả lời bằng giọng nói.",
+      "readAloudOff": "Trả lời bằng giọng nói đang tắt: nhấp để bật",
+      "readAloudOn": "Trả lời bằng giọng nói đang bật: nhấp để tắt tiếng",
       "tools": {
         "voice": "Nhập bằng giọng nói"
       },

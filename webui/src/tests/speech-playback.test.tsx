@@ -236,11 +236,11 @@ describe("speech playback", () => {
     writeLocalPreferences({ ...DEFAULT_LOCAL_PREFS });
     const prompt = message("u1", "user", "dictated prompt");
     const view = render(<Harness messages={[]} composer />);
-    expect(screen.getByRole("button", { name: "Read replies aloud" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Voice replies on: click to mute" })).toHaveAttribute("aria-pressed", "true");
 
-    fireEvent.click(screen.getByRole("button", { name: "Read replies aloud" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voice replies on: click to mute" }));
     expect(readLocalPreferences().speechReadAloud).toBe(false);
-    expect(screen.getByRole("button", { name: "Read replies aloud" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Voice replies off: click to turn on" })).toHaveAttribute("aria-pressed", "false");
 
     await dictate();
     fireEvent.click(screen.getByRole("button", { name: "Send message" }));
@@ -250,7 +250,7 @@ describe("speech playback", () => {
     expect(fetchMock).not.toHaveBeenCalled();
 
     // An explicit opt-in reads typed replies too, even in voice-in mode.
-    fireEvent.click(screen.getByRole("button", { name: "Read replies aloud" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voice replies off: click to turn on" }));
     expect(readLocalPreferences().speechReadAloud).toBe(true);
     const typed = message("u2", "user", "typed prompt");
     const answered = [prompt, message("a1", "assistant", "Silent reply."), typed];
@@ -259,6 +259,27 @@ describe("speech playback", () => {
     view.rerender(<Harness messages={[...answered, message("a2", "assistant", "Loud reply.")]} composer />);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(String(fetchMock.mock.calls[0][0])).toContain("text=Loud+reply.");
+  });
+
+  it("stops the playing reply when the composer toggle is muted", async () => {
+    writeLocalPreferences({ ...DEFAULT_LOCAL_PREFS });
+    const reply = message("a1", "assistant", "Playing reply.");
+    render(<Harness messages={[reply]} composer />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Read aloud" }));
+    await screen.findByRole("button", { name: "Pause" });
+    expect(MockAudio.instances).toHaveLength(1);
+
+    const toggle = screen.getByRole("button", { name: "Voice replies on: click to mute" });
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(toggle);
+
+    expect(readLocalPreferences().speechReadAloud).toBe(false);
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Voice replies off: click to turn on" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Pause" })).not.toBeInTheDocument());
+    expect(MockAudio.instances[0].pause).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Read aloud" })).toBeInTheDocument();
   });
 
   it("offers Tap to listen when autoplay is refused and plays on tap", async () => {
@@ -282,11 +303,12 @@ describe("speech playback", () => {
     const messages = [message("a1", "assistant", "A reply.")];
     const view = render(<Harness speech={{ ...SPEECH, enabled: false }} messages={messages} composer />);
     expect(screen.queryByRole("button", { name: "Read aloud" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Read replies aloud" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Voice replies on: click to mute" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Voice replies off: click to turn on" })).not.toBeInTheDocument();
 
     view.rerender(<Harness speech={{ ...SPEECH, provider_configured: false }} messages={messages} composer />);
     expect(screen.queryByRole("button", { name: "Read aloud" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Read replies aloud" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Voice replies on: click to mute" })).not.toBeInTheDocument();
 
     view.rerender(<Harness speech={null} messages={messages} composer />);
     expect(screen.queryByRole("button", { name: "Read aloud" })).not.toBeInTheDocument();

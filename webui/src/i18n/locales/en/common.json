@@ -2090,6 +2090,8 @@
       "attachImage": "Attach files",
       "readAloud": "Read replies aloud",
       "readAloudHint": "Read the agent's replies aloud in this browser. Overrides the reply mode in Voice replies settings.",
+      "readAloudOff": "Voice replies off: click to turn on",
+      "readAloudOn": "Voice replies on: click to mute",
       "tools": {
         "voice": "Voice input"
       },

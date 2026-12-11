@@ -2090,6 +2090,8 @@
       "attachImage": "Lampirkan file",
       "readAloud": "Bacakan balasan",
       "readAloudHint": "Membacakan balasan agen di browser ini. Mengganti mode balasan dari pengaturan Balasan suara.",
+      "readAloudOff": "Balasan suara nonaktif: klik untuk mengaktifkan",
+      "readAloudOn": "Balasan suara aktif: klik untuk membisukan",
       "tools": {
         "voice": "Input suara"
       },

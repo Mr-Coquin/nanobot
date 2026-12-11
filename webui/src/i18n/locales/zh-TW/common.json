@@ -2090,6 +2090,8 @@
       "attachImage": "附加檔案",
       "readAloud": "朗讀回覆",
       "readAloudHint": "在此瀏覽器中朗讀代理的回覆。會覆寫「語音回覆」設定中的回覆模式。",
+      "readAloudOff": "語音回覆已關閉: 點擊開啟",
+      "readAloudOn": "語音回覆已開啟: 點擊靜音",
       "tools": {
         "voice": "語音輸入"
       },

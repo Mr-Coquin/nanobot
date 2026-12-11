@@ -2090,6 +2090,8 @@
       "attachImage": "Joindre des fichiers",
       "readAloud": "Lire les réponses à voix haute",
       "readAloudHint": "Lit les réponses de l'agent à voix haute dans ce navigateur. Remplace le mode de réponse des réglages Réponses vocales.",
+      "readAloudOff": "Réponses vocales désactivées: cliquez pour activer",
+      "readAloudOn": "Réponses vocales activées: cliquez pour couper le son",
       "tools": {
         "voice": "Entrée vocale"
       },

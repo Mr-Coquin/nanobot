@@ -2090,6 +2090,8 @@
       "attachImage": "파일 첨부",
       "readAloud": "답변 소리 내어 읽기",
       "readAloudHint": "이 브라우저에서 에이전트의 답변을 소리 내어 읽습니다. '음성 답변' 설정의 답변 모드보다 우선합니다.",
+      "readAloudOff": "음성 답변 꺼짐: 클릭하여 켜기",
+      "readAloudOn": "음성 답변 켜짐: 클릭하여 음소거",
       "tools": {
         "voice": "음성 입력"
       },

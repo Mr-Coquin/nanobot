@@ -2090,6 +2090,8 @@
       "attachImage": "添加文件",
       "readAloud": "朗读回复",
       "readAloudHint": "在此浏览器中朗读代理的回复。会覆盖「语音回复」设置中的回复模式。",
+      "readAloudOff": "语音回复已关闭: 点击开启",
+      "readAloudOn": "语音回复已开启: 点击静音",
       "tools": {
         "voice": "语音输入"
       },

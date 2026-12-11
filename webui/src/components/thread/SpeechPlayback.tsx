@@ -155,8 +155,10 @@ export function SpeechPlaybackProvider({ speech, token, sessionKey, messages, ch
   }, []);
 
   const toggleReadAloud = useCallback(() => {
+    // Muting also silences the reply that is already playing.
+    if (readAloud) stop();
     writeLocalPreferences({ ...preferences, speechReadAloud: !readAloud });
-  }, [preferences, readAloud]);
+  }, [preferences, readAloud, stop]);
 
   useLayoutEffect(() => {
     stop();

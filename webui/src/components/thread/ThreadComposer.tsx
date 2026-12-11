@@ -10,6 +10,7 @@ import {
   Maximize2,
   Minimize2,
   SpeakerIcon,
+  SpeakerOffIcon,
   ToolRunIcon,
   Trash2,
   X,
@@ -1945,22 +1946,24 @@ export const ThreadComposer = memo(function ThreadComposer({
   const usageControl = !isRecording
     ? renderContextUsage?.({ showLabel: usageInMeta, compactLabel: mobileWorkspaceControls }) : null;
   const readAloudControl = speech?.available && !isRecording ? (
-    <HoverHint content={t("thread.composer.readAloudHint")} side="top" align="center">
+    <HoverHint content={t(speech.readAloud ? "thread.composer.readAloudOn" : "thread.composer.readAloudOff")} side="top" align="center">
       <Button
         type="button"
         size="icon"
         variant="icon"
         data-composer-read-aloud
-        aria-label={t("thread.composer.readAloud")}
+        aria-label={t(speech.readAloud ? "thread.composer.readAloudOn" : "thread.composer.readAloudOff")}
         aria-pressed={speech.readAloud}
         onClick={speech.toggleReadAloud}
         className={cn(
           "thread-composer-action thread-composer-round-action touch-target shrink-0 rounded-xl",
           "h-[var(--composer-action-size)] w-[var(--composer-action-size)]",
-          speech.readAloud ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+          speech.readAloud
+            ? "bg-primary/10 text-primary hover:bg-primary/20"
+            : "text-muted-foreground hover:text-foreground",
         )}
       >
-        <SpeakerIcon className="h-3.5 w-3.5" />
+        {speech.readAloud ? <SpeakerIcon className="h-3.5 w-3.5" /> : <SpeakerOffIcon className="h-3.5 w-3.5" />}
       </Button>
     </HoverHint>
   ) : null;
