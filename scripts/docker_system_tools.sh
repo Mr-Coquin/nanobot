@@ -10,6 +10,7 @@ TOOLS=$(printf '%s' "${1:-}" | tr ',' ' ')
 [ -n "$TOOLS" ] || exit 0
 
 NODE_MAJOR=24
+YT_DLP_VERSION=2026.12.06
 
 APT_UPDATED=
 apt_install() {
@@ -44,8 +45,33 @@ install_node() {
     node --version
 }
 
+# Install the pinned yt-dlp standalone binary, verified against the release's
+# SHA2-256SUMS; Debian's yt-dlp package is too old. `yt-dlp -U` cannot overwrite
+# /usr/local/bin as uid 1000, so bump YT_DLP_VERSION and rebuild the image.
+install_yt_dlp() {
+    command -v yt-dlp >/dev/null 2>&1 && return 0
+    case "$(dpkg --print-architecture)" in
+        amd64) asset=yt-dlp_linux ;;
+        arm64) asset=yt-dlp_linux_aarch64 ;;
+        *) echo "yt-dlp: unsupported architecture $(dpkg --print-architecture)" >&2; exit 1 ;;
+    esac
+    base="https://github.com/yt-dlp/yt-dlp/releases/download/$YT_DLP_VERSION"
+    tmp=$(mktemp -d)
+    curl -fsSL "$base/SHA2-256SUMS" -o "$tmp/SHA2-256SUMS"
+    curl -fsSL "$base/$asset" -o "$tmp/$asset"
+    (cd "$tmp" && grep " $asset\$" SHA2-256SUMS | sha256sum -c -)
+    install -m 0755 "$tmp/$asset" /usr/local/bin/yt-dlp
+    rm -rf "$tmp"
+    yt-dlp --version
+}
+
 for tool in $TOOLS; do
     case "$tool" in
+        media)
+            apt_install ffmpeg
+            install_node
+            install_yt_dlp
+            ;;
         *)
             echo "Unknown NANOBOT_SYSTEM_TOOLS entry: $tool" >&2
             exit 1

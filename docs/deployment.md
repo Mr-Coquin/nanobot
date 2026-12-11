@@ -74,6 +74,10 @@ NANOBOT_SYSTEM_TOOLS=<group>,<group> docker compose build
 
 | Group | Installs | Use it for |
 | --- | --- | --- |
+| `media` | ffmpeg, Node.js 24 (npm, npx), yt-dlp | audio/video conversion, voice notes, running npx-based tools, downloading media |
+
+The group adds about 1 GB to the image. yt-dlp is pinned in the image: rebuild to update it, because `yt-dlp -U` cannot write `/usr/local/bin` as UID 1000.
+For Node.js packages use `npx <pkg>` or a project-local install; `npm -g` cannot write to `/usr/local` as UID 1000.
 
 - **Remote access tip:** For a remote server, either restrict port `8765` with a firewall or connect over an SSH tunnel (`ssh -L 8765:127.0.0.1:8765 user@HOST`) and open `http://127.0.0.1:8765` locally.
 
