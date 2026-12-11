@@ -386,6 +386,9 @@ function useInstalledSettingItems<Payload, Item>({
   return items;
 }
 
+/** Tool activity that drives the agent's browser (direct, lazy call_tool, or handoff). */
+const BROWSER_ACTIVITY_RE = /\bmcp_browser_|\bbrowser_request_human\b/;
+
 export function ThreadShell(props: ThreadShellProps) {
   const notify = useToast();
   return <ToastProvider scopeKey={props.session?.key ?? props.openingHistoryKey ?? null}><ThreadShellContent {...props} notify={notify} /></ToastProvider>;
@@ -1419,6 +1422,7 @@ function ThreadShellContent({
 
   const handleCloseBrowserPanel = useCallback(() => {
     cancelBrowserPanelResize();
+    browserDismissedRef.current = true;
     closeBrowserPanel();
   }, [cancelBrowserPanelResize, closeBrowserPanel]);
 
@@ -1430,6 +1434,34 @@ function ThreadShellContent({
     }
     setSubagentSidebarOpen(open);
   }, [cancelPreviewClose, closeBrowserPanel, closePreview]);
+
+  // Show the agent's screen as soon as it starts using the browser, like a
+  // live desktop. History never reopens it, and a manual close holds until the
+  // next prompt.
+  const browserSeenRef = useRef<{ session: string | null; ids: Set<string> } | null>(null);
+  const browserDismissedRef = useRef(false);
+  useEffect(() => {
+    if (!browserViewCapable || !messagesReady) return;
+    const seen = browserSeenRef.current;
+    if (!seen || seen.session !== previewSessionKey) {
+      browserSeenRef.current = { session: previewSessionKey, ids: new Set(messages.map((message) => message.id)) };
+      browserDismissedRef.current = false;
+      return;
+    }
+    let usesBrowser = false;
+    for (const message of messages) {
+      if (seen.ids.has(message.id) && !message.isStreaming) continue;
+      seen.ids.add(message.id);
+      if (message.role === "user") browserDismissedRef.current = false;
+      if (message.kind !== "trace") continue;
+      const text = [
+        ...(message.traces ?? []),
+        ...(message.toolEvents ?? []).map((event) => JSON.stringify(event)),
+      ].join("\n");
+      if (BROWSER_ACTIVITY_RE.test(text)) usesBrowser = true;
+    }
+    if (usesBrowser && !browserDismissedRef.current && !browserPanelState.open) handleOpenBrowserPanel();
+  }, [browserPanelState.open, browserViewCapable, handleOpenBrowserPanel, messages, messagesReady, previewSessionKey]);
 
   const handleClosePreviewTab = useCallback((id: string) => {
     if (previewState.tabs.length === 1) handleCloseFilePreview();
