@@ -1,4 +1,31 @@
 {
+  "files": {
+    "open": "Arquivos",
+    "title": "Arquivos",
+    "description": "Navegue, baixe e envie arquivos do espaço de trabalho deste chat.",
+    "up": "Subir um nível",
+    "root": "Espaço de trabalho",
+    "hidden": "Arquivos ocultos",
+    "upload": "Enviar",
+    "uploading": "Enviando…",
+    "uploaded": "Arquivo enviado: {{name}}",
+    "uploadFailed": "Falha ao enviar o arquivo",
+    "loadFailed": "Não foi possível carregar esta pasta",
+    "download": "Baixar",
+    "preview": "Abrir",
+    "empty": "Esta pasta está vazia",
+    "truncated": "Apenas os primeiros itens são mostrados",
+    "exists": "Já existe um arquivo chamado {{name}}",
+    "tooLarge": "{{name}} é grande demais para ser enviado",
+    "noUploadHere": "O envio não está disponível nesta pasta",
+    "downloadTooLarge": "Grande demais para baixar (acima de {{limit}})",
+    "filter": "Filtrar arquivos",
+    "searchSubfolders": "Pesquisar em subpastas",
+    "searching": "Pesquisando…",
+    "searchFailed": "Não foi possível pesquisar nesta pasta",
+    "searchTruncated": "Apenas os primeiros resultados são exibidos",
+    "viewerDescription": "Pré-visualização do arquivo selecionado."
+  },
   "updates": {
     "guide": {
       "entry": "Atualizar via {{method}}",
@@ -2509,7 +2536,8 @@
     "failed": "Não foi possível pré-visualizar este arquivo.",
     "routeMissing": "A pré-visualização de arquivo precisa do gateway mais recente. Reinicie o nanobot gateway e tente novamente.",
     "resize": "Redimensionar pré-visualização de arquivo",
-    "truncated": "A pré-visualização foi truncada porque este arquivo é grande."
+    "truncated": "A pré-visualização foi truncada porque este arquivo é grande.",
+    "rendered": "Renderizado"
   },
   "code": {
     "fallbackLanguage": "código",

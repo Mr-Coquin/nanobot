@@ -1,4 +1,31 @@
 {
+  "files": {
+    "open": "Archivos",
+    "title": "Archivos",
+    "description": "Explora, descarga y sube archivos del espacio de trabajo de este chat.",
+    "up": "Subir un nivel",
+    "root": "Espacio de trabajo",
+    "hidden": "Archivos ocultos",
+    "upload": "Subir archivo",
+    "uploading": "Subiendo…",
+    "uploaded": "Se subió {{name}}",
+    "uploadFailed": "No se pudo subir el archivo",
+    "loadFailed": "No se pudo cargar esta carpeta",
+    "download": "Descargar",
+    "preview": "Abrir",
+    "empty": "Esta carpeta está vacía",
+    "truncated": "Solo se muestran las primeras entradas",
+    "exists": "Ya existe un archivo llamado {{name}}",
+    "tooLarge": "{{name}} es demasiado grande para subirlo",
+    "noUploadHere": "La subida no está disponible en esta carpeta",
+    "downloadTooLarge": "Demasiado grande para descargarlo (más de {{limit}})",
+    "filter": "Filtrar archivos",
+    "searchSubfolders": "Buscar en subcarpetas",
+    "searching": "Buscando…",
+    "searchFailed": "No se pudo buscar en esta carpeta",
+    "searchTruncated": "Solo se muestran los primeros resultados",
+    "viewerDescription": "Vista previa del archivo seleccionado."
+  },
   "updates": {
     "guide": {
       "entry": "Actualizar mediante {{method}}",
@@ -2509,7 +2536,8 @@
     "failed": "No se pudo previsualizar este archivo.",
     "routeMissing": "La vista previa necesita el gateway más reciente. Reinicia nanobot gateway e inténtalo de nuevo.",
     "resize": "Cambiar el tamaño de la vista previa",
-    "truncated": "La vista previa está truncada porque el archivo es grande."
+    "truncated": "La vista previa está truncada porque el archivo es grande.",
+    "rendered": "Renderizado"
   },
   "code": {
     "fallbackLanguage": "código",

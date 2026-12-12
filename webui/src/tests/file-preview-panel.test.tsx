@@ -356,4 +356,55 @@ describe("FilePreviewPanel", () => {
     expect(open).toHaveBeenCalledWith("/workspace/reports/../notes one.md");
     expect(fetchFilePreview).toHaveBeenCalledTimes(1);
   });
+
+  it("renders HTML in a sandboxed frame by default and toggles back to source", async () => {
+    const content = [
+      "<html><head><title>Report</title>",
+      '<meta http-equiv="refresh" content="0; url=/api/sessions/websocket%3Aa/files">',
+      '<base href="/api/">',
+      '</head><body><a href="/api/sessions">go</a><a href="https://example.com" target="_top">away</a>',
+      '<script>void 0</script><img src="/secret.png"></body></html>',
+    ].join("");
+    vi.mocked(fetchFilePreview).mockResolvedValue({
+      path: "/workspace/page.html", display_path: "page.html", project_path: "/workspace",
+      size: content.length, kind: "text", language: "html", truncated: false, content,
+    });
+    render(<FilePreviewPanel sessionKey="websocket:a" path="page.html" token="test" />);
+
+    const frame = await screen.findByTestId("file-preview-html");
+    expect(frame.tagName).toBe("IFRAME");
+    // No scripts, no same-origin access, no forms, no popups.
+    expect(frame).toHaveAttribute("sandbox", "");
+    expect(frame).toHaveAttribute("referrerpolicy", "no-referrer");
+    const srcDoc = frame.getAttribute("srcdoc") ?? "";
+    expect(srcDoc).toContain("default-src 'none'");
+    expect(srcDoc).toContain("form-action 'none'");
+    expect(srcDoc).toContain("navigate-to 'none'");
+    expect(srcDoc.indexOf("Content-Security-Policy")).toBeLessThan(srcDoc.indexOf("<script>"));
+    // A sandboxed frame may still navigate itself, so nothing in the document
+    // can: no refresh, no base, and no link to follow.
+    expect(srcDoc.toLowerCase()).not.toContain("refresh");
+    expect(srcDoc.toLowerCase()).not.toContain("<base");
+    expect(srcDoc).not.toMatch(/<a[^>]*\shref=/i);
+    expect(srcDoc).not.toContain("example.com");
+
+    fireEvent.click(screen.getByRole("button", { name: "Source" }));
+    expect(screen.queryByTestId("file-preview-html")).not.toBeInTheDocument();
+    expect(screen.getByTestId("mock-code-block").textContent).toBe(content);
+
+    fireEvent.click(screen.getByRole("button", { name: "Rendered" }));
+    expect(screen.getByTestId("file-preview-html")).toBeInTheDocument();
+
+    await resetScenario();
+
+    // A .htm file is rendered the same way as a .html one.
+    vi.mocked(fetchFilePreview).mockResolvedValue({
+      path: "/workspace/page.htm", display_path: "page.htm", project_path: "/workspace",
+      size: content.length, kind: "text", language: "html", truncated: false, content,
+    });
+    render(<FilePreviewPanel sessionKey="websocket:a" path="page.htm" token="test" />);
+    const htmFrame = await screen.findByTestId("file-preview-html");
+    expect(htmFrame).toHaveAttribute("sandbox", "");
+    expect(htmFrame.getAttribute("srcdoc") ?? "").toContain("navigate-to 'none'");
+  });
 });

@@ -1,4 +1,31 @@
 {
+  "files": {
+    "open": "Tệp",
+    "title": "Tệp",
+    "description": "Duyệt, tải xuống và tải lên tệp trong không gian làm việc của cuộc trò chuyện này.",
+    "up": "Lên một cấp",
+    "root": "Không gian làm việc",
+    "hidden": "Tệp ẩn",
+    "upload": "Tải lên",
+    "uploading": "Đang tải lên…",
+    "uploaded": "Đã tải lên {{name}}",
+    "uploadFailed": "Tải lên thất bại",
+    "loadFailed": "Không thể tải thư mục này",
+    "download": "Tải xuống",
+    "preview": "Mở",
+    "empty": "Thư mục này trống",
+    "truncated": "Chỉ hiển thị các mục đầu tiên",
+    "exists": "Đã có tệp tên {{name}}",
+    "tooLarge": "{{name}} quá lớn để tải lên",
+    "noUploadHere": "Không thể tải lên trong thư mục này",
+    "downloadTooLarge": "Quá lớn để tải xuống (trên {{limit}})",
+    "filter": "Lọc tệp",
+    "searchSubfolders": "Tìm trong thư mục con",
+    "searching": "Đang tìm…",
+    "searchFailed": "Không thể tìm trong thư mục này",
+    "searchTruncated": "Chỉ hiển thị những kết quả đầu tiên",
+    "viewerDescription": "Bản xem trước của tệp đã chọn."
+  },
   "updates": {
     "guide": {
       "entry": "Cập nhật qua {{method}}",
@@ -2509,7 +2536,8 @@
     "failed": "Không thể xem trước tệp này.",
     "routeMissing": "Xem trước tệp cần gateway mới nhất. Hãy khởi động lại nanobot gateway rồi thử lại.",
     "resize": "Đổi kích thước bản xem trước tệp",
-    "truncated": "Bản xem trước bị cắt vì tệp này lớn."
+    "truncated": "Bản xem trước bị cắt vì tệp này lớn.",
+    "rendered": "Đã kết xuất"
   },
   "code": {
     "fallbackLanguage": "mã",

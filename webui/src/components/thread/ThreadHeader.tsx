@@ -17,6 +17,7 @@ const controlsClassName = cn(
 
 export interface ThreadHeaderActionsProps {
   actions?: ReactNode;
+  filesAction?: ReactNode;
   promptNavigatorAction?: ReactNode;
   sessionInfoAction?: ReactNode;
   temporaryChatEnabled?: boolean;
@@ -26,6 +27,7 @@ export interface ThreadHeaderActionsProps {
 
 export function ThreadHeaderActions({
   actions,
+  filesAction,
   promptNavigatorAction,
   sessionInfoAction,
   temporaryChatEnabled = false,
@@ -38,6 +40,7 @@ export function ThreadHeaderActions({
     <>
       {sessionInfoAction}
       {promptNavigatorAction}
+      {filesAction}
       {actions}
       {onTemporaryChatEnabledChange ? (
         <HoverHint content={t("temporaryChat.title")} side="bottom">
@@ -97,6 +100,7 @@ export function ThreadHeader({
   hideThemeButton = false,
   hideTitle = false,
   actions,
+  filesAction,
   minimal = false,
   promptNavigatorAction,
   sessionInfoAction,
@@ -163,6 +167,7 @@ export function ThreadHeader({
         <ThreadHeaderActions
           sessionInfoAction={sessionInfoAction}
           promptNavigatorAction={promptNavigatorAction}
+          filesAction={filesAction}
           actions={actions}
           temporaryChatEnabled={temporaryChatEnabled}
           temporaryChatDisabled={temporaryChatDisabled}

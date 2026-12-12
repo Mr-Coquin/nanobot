@@ -1,4 +1,31 @@
 {
+  "files": {
+    "open": "檔案",
+    "title": "檔案",
+    "description": "瀏覽、下載並上傳此對話工作區中的檔案。",
+    "up": "上一層",
+    "root": "工作區",
+    "hidden": "隱藏檔案",
+    "upload": "上傳",
+    "uploading": "上傳中…",
+    "uploaded": "已上傳 {{name}}",
+    "uploadFailed": "上傳失敗",
+    "loadFailed": "無法載入此資料夾",
+    "download": "下載",
+    "preview": "開啟",
+    "empty": "此資料夾是空的",
+    "truncated": "僅顯示前幾項",
+    "exists": "已存在名為 {{name}} 的檔案",
+    "tooLarge": "{{name}} 太大，無法上傳",
+    "noUploadHere": "此資料夾無法上傳",
+    "downloadTooLarge": "檔案太大，無法下載（超過 {{limit}}）",
+    "filter": "篩選檔案",
+    "searchSubfolders": "搜尋子資料夾",
+    "searching": "正在搜尋…",
+    "searchFailed": "無法搜尋此資料夾",
+    "searchTruncated": "僅顯示前幾個結果",
+    "viewerDescription": "所選檔案的預覽。"
+  },
   "updates": {
     "guide": {
       "entry": "透過{{method}}更新",
@@ -2509,7 +2536,8 @@
     "failed": "無法預覽這個檔案。",
     "routeMissing": "檔案預覽需要最新版本的閘道。請重新啟動 nanobot 閘道後再試一次。",
     "resize": "調整檔案預覽寬度",
-    "truncated": "檔案較大，因此預覽內容已截斷。"
+    "truncated": "檔案較大，因此預覽內容已截斷。",
+    "rendered": "算繪"
   },
   "code": {
     "fallbackLanguage": "程式碼",

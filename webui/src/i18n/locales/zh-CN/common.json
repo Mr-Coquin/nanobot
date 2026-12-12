@@ -1,4 +1,31 @@
 {
+  "files": {
+    "open": "文件",
+    "title": "文件",
+    "description": "浏览、下载并上传此对话工作区中的文件。",
+    "up": "上一级",
+    "root": "工作区",
+    "hidden": "隐藏文件",
+    "upload": "上传",
+    "uploading": "上传中…",
+    "uploaded": "已上传 {{name}}",
+    "uploadFailed": "上传失败",
+    "loadFailed": "无法加载此文件夹",
+    "download": "下载",
+    "preview": "打开",
+    "empty": "此文件夹为空",
+    "truncated": "仅显示前几项",
+    "exists": "已存在名为 {{name}} 的文件",
+    "tooLarge": "{{name}} 太大，无法上传",
+    "noUploadHere": "此文件夹不支持上传",
+    "downloadTooLarge": "文件太大，无法下载（超过 {{limit}}）",
+    "filter": "筛选文件",
+    "searchSubfolders": "搜索子文件夹",
+    "searching": "正在搜索…",
+    "searchFailed": "无法搜索此文件夹",
+    "searchTruncated": "仅显示前几个结果",
+    "viewerDescription": "所选文件的预览。"
+  },
   "updates": {
     "guide": {
       "entry": "通过{{method}}更新",
@@ -2509,7 +2536,8 @@
     "failed": "无法预览这个文件。",
     "routeMissing": "文件预览需要最新的网关。请重启 nanobot gateway 后再试。",
     "resize": "调整文件预览宽度",
-    "truncated": "文件较大，当前只显示前半部分预览。"
+    "truncated": "文件较大，当前只显示前半部分预览。",
+    "rendered": "渲染"
   },
   "code": {
     "fallbackLanguage": "代码",

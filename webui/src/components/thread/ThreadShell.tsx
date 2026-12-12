@@ -9,6 +9,7 @@ import { composerUsageSnapshots, type ComposerUsageSnapshot } from "@/lib/model-
 import { FilePreviewAvailabilityProvider } from "@/components/FilePreviewAvailabilityContext";
 import { LinkPreviewProvider } from "@/components/LinkPreview";
 import { FilePreviewPanel } from "@/components/FilePreviewPanel";
+import { FilesPanel } from "@/components/FilesPanel";
 import { PreviewPane } from "@/components/PreviewPane";
 import { FileActionsProvider } from "@/components/FileActions";
 import { createFilePreviewResource } from "@/lib/file-preview-resource";
@@ -1678,12 +1679,16 @@ function ThreadShellContent({
     />
   ) : undefined;
 
+  const filesAction = previewSessionKey ? (
+    <FilesPanel key={previewSessionKey} sessionKey={previewSessionKey} token={token} />
+  ) : undefined;
   const actionsPortaled = actionsPortalTarget !== undefined;
   const goalPortaled = goalPortalTarget !== undefined;
   const threadHeaderActions = (
     <ThreadHeaderActions
       sessionInfoAction={sessionInfoAction}
       promptNavigatorAction={promptNavigatorAction}
+      filesAction={filesAction}
       actions={headerActions}
       temporaryChatEnabled={temporaryChatEnabled}
       temporaryChatDisabled={booting || turnActive}
@@ -1706,6 +1711,7 @@ function ThreadShellContent({
       hideThemeButton={hideThemeButton}
       hideTitle={hideHeaderTitle}
       actions={actionsPortaled ? undefined : headerActions}
+      filesAction={actionsPortaled ? undefined : filesAction}
       minimal={!session && !loading}
       promptNavigatorAction={actionsPortaled ? undefined : promptNavigatorAction}
       sessionInfoAction={actionsPortaled ? undefined : sessionInfoAction}

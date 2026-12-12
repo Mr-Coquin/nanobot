@@ -1,4 +1,31 @@
 {
+  "files": {
+    "open": "Berkas",
+    "title": "Berkas",
+    "description": "Telusuri, unduh, dan unggah berkas di ruang kerja obrolan ini.",
+    "up": "Naik",
+    "root": "Ruang kerja",
+    "hidden": "Berkas tersembunyi",
+    "upload": "Unggah",
+    "uploading": "Mengunggah…",
+    "uploaded": "{{name}} diunggah",
+    "uploadFailed": "Gagal mengunggah",
+    "loadFailed": "Tidak dapat memuat folder ini",
+    "download": "Unduh",
+    "preview": "Buka",
+    "empty": "Folder ini kosong",
+    "truncated": "Hanya entri pertama yang ditampilkan",
+    "exists": "Berkas bernama {{name}} sudah ada",
+    "tooLarge": "{{name}} terlalu besar untuk diunggah",
+    "noUploadHere": "Unggahan tidak tersedia di folder ini",
+    "downloadTooLarge": "Terlalu besar untuk diunduh (lebih dari {{limit}})",
+    "filter": "Filter berkas",
+    "searchSubfolders": "Cari di subfolder",
+    "searching": "Mencari…",
+    "searchFailed": "Tidak dapat mencari di folder ini",
+    "searchTruncated": "Hanya hasil pertama yang ditampilkan",
+    "viewerDescription": "Pratinjau file yang dipilih."
+  },
   "updates": {
     "guide": {
       "entry": "Perbarui melalui {{method}}",
@@ -2509,7 +2536,8 @@
     "failed": "Tidak dapat mempratinjau file ini.",
     "routeMissing": "Pratinjau file memerlukan gateway terbaru. Mulai ulang nanobot gateway lalu coba lagi.",
     "resize": "Ubah ukuran pratinjau file",
-    "truncated": "Pratinjau dipotong karena file ini besar."
+    "truncated": "Pratinjau dipotong karena file ini besar.",
+    "rendered": "Dirender"
   },
   "code": {
     "fallbackLanguage": "kode",

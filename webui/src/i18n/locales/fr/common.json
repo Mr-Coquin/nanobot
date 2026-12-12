@@ -1,4 +1,31 @@
 {
+  "files": {
+    "open": "Fichiers",
+    "title": "Fichiers",
+    "description": "Parcourir, télécharger et téléverser les fichiers de l'espace de travail de ce chat.",
+    "up": "Monter",
+    "root": "Espace de travail",
+    "hidden": "Fichiers cachés",
+    "upload": "Téléverser",
+    "uploading": "Téléversement…",
+    "uploaded": "Fichier téléversé : {{name}}",
+    "uploadFailed": "Échec du téléversement",
+    "loadFailed": "Impossible de charger ce dossier",
+    "download": "Télécharger",
+    "preview": "Ouvrir",
+    "empty": "Ce dossier est vide",
+    "truncated": "Seules les premières entrées sont affichées",
+    "exists": "Un fichier nommé {{name}} existe déjà",
+    "tooLarge": "{{name}} est trop volumineux pour être téléversé",
+    "noUploadHere": "Le téléversement n'est pas disponible dans ce dossier",
+    "downloadTooLarge": "Trop volumineux pour être téléchargé (plus de {{limit}})",
+    "filter": "Filtrer les fichiers",
+    "searchSubfolders": "Rechercher dans les sous-dossiers",
+    "searching": "Recherche…",
+    "searchFailed": "Impossible de rechercher dans ce dossier",
+    "searchTruncated": "Seuls les premiers résultats sont affichés",
+    "viewerDescription": "Aperçu du fichier sélectionné."
+  },
   "updates": {
     "guide": {
       "entry": "Mettre à jour via {{method}}",
@@ -2509,7 +2536,8 @@
     "failed": "Impossible de prévisualiser ce fichier.",
     "routeMissing": "L’aperçu du fichier nécessite le dernier gateway. Redémarrez nanobot gateway puis réessayez.",
     "resize": "Redimensionner l’aperçu du fichier",
-    "truncated": "L’aperçu est tronqué car le fichier est volumineux."
+    "truncated": "L’aperçu est tronqué car le fichier est volumineux.",
+    "rendered": "Rendu"
   },
   "code": {
     "fallbackLanguage": "code",

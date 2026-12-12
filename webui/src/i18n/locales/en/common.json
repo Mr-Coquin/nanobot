@@ -1,4 +1,31 @@
 {
+  "files": {
+    "open": "Files",
+    "title": "Files",
+    "description": "Browse, download, and upload files in this chat's workspace.",
+    "up": "Up",
+    "root": "Workspace",
+    "hidden": "Hidden files",
+    "upload": "Upload",
+    "uploading": "Uploading…",
+    "uploaded": "Uploaded {{name}}",
+    "uploadFailed": "Upload failed",
+    "loadFailed": "Could not load this folder",
+    "download": "Download",
+    "preview": "Open",
+    "empty": "This folder is empty",
+    "truncated": "Only the first entries are shown",
+    "exists": "A file named {{name}} already exists",
+    "tooLarge": "{{name}} is too large to upload",
+    "noUploadHere": "Uploads are not available in this folder",
+    "downloadTooLarge": "Too large to download (over {{limit}})",
+    "filter": "Filter files",
+    "searchSubfolders": "Search in subfolders",
+    "searching": "Searching…",
+    "searchFailed": "Could not search this folder",
+    "searchTruncated": "Only the first results are shown",
+    "viewerDescription": "Preview of the selected file."
+  },
   "updates": {
     "guide": {
       "entry": "Update via {{method}}",
@@ -2509,7 +2536,8 @@
     "failed": "Could not preview this file.",
     "routeMissing": "File preview needs the latest gateway. Restart nanobot gateway and try again.",
     "resize": "Resize file preview",
-    "truncated": "Preview is truncated because this file is large."
+    "truncated": "Preview is truncated because this file is large.",
+    "rendered": "Rendered"
   },
   "code": {
     "fallbackLanguage": "code",

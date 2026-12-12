@@ -1,4 +1,31 @@
 {
+  "files": {
+    "open": "파일",
+    "title": "파일",
+    "description": "이 대화의 작업 공간 파일을 탐색하고 내려받고 올립니다.",
+    "up": "위로",
+    "root": "작업 공간",
+    "hidden": "숨김 파일",
+    "upload": "업로드",
+    "uploading": "업로드 중…",
+    "uploaded": "{{name}} 업로드 완료",
+    "uploadFailed": "업로드에 실패했습니다",
+    "loadFailed": "이 폴더를 불러오지 못했습니다",
+    "download": "다운로드",
+    "preview": "열기",
+    "empty": "이 폴더는 비어 있습니다",
+    "truncated": "처음 항목만 표시됩니다",
+    "exists": "{{name}} 파일이 이미 있습니다",
+    "tooLarge": "{{name}} 파일은 업로드하기에 너무 큽니다",
+    "noUploadHere": "이 폴더에서는 업로드할 수 없습니다",
+    "downloadTooLarge": "내려받기에 너무 큽니다({{limit}} 초과)",
+    "filter": "파일 필터링",
+    "searchSubfolders": "하위 폴더에서 검색",
+    "searching": "검색 중…",
+    "searchFailed": "이 폴더를 검색할 수 없습니다",
+    "searchTruncated": "처음 결과만 표시됩니다",
+    "viewerDescription": "선택한 파일의 미리보기입니다."
+  },
   "updates": {
     "guide": {
       "entry": "{{method}}로 업데이트",
@@ -2509,7 +2536,8 @@
     "failed": "이 파일을 미리 볼 수 없습니다.",
     "routeMissing": "파일 미리보기에는 최신 gateway가 필요합니다. nanobot gateway를 다시 시작한 뒤 다시 시도하세요.",
     "resize": "파일 미리보기 크기 조절",
-    "truncated": "파일이 커서 미리보기가 잘렸습니다."
+    "truncated": "파일이 커서 미리보기가 잘렸습니다.",
+    "rendered": "렌더링"
   },
   "code": {
     "fallbackLanguage": "코드",
