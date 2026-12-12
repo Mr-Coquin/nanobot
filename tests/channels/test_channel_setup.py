@@ -243,6 +243,42 @@ def test_channel_locales_and_runtime_fields_match_webui_contracts() -> None:
         }, f"{name} has user-configurable runtime fields that WebUI cannot save"
 
 
+def test_group_policy_choices_are_accepted_by_channel_runtime_config() -> None:
+    """Every groupPolicy the WebUI offers must load in the channel's runtime config."""
+    from pydantic import BaseModel, ValidationError
+
+    checked = set()
+    for name, plugin in discover_plugins().items():
+        setup = plugin.setup
+        field = setup.fields.get("groupPolicy") if setup is not None else None
+        if field is None or not field.choices:
+            continue
+        module = sys.modules[plugin.load_channel_class().__module__]
+        models = {
+            obj
+            for obj in vars(module).values()
+            if isinstance(obj, type)
+            and issubclass(obj, BaseModel)
+            and "group_policy" in obj.model_fields
+        }
+        for model in models:
+            for choice in sorted(field.choices):
+                try:
+                    model.model_validate({"groupPolicy": choice})
+                except ValidationError as exc:
+                    rejected = [
+                        error
+                        for error in exc.errors()
+                        if error["loc"][:1] in {("groupPolicy",), ("group_policy",)}
+                    ]
+                    assert not rejected, (
+                        f"{name} offers groupPolicy={choice!r} but {model.__name__} rejects it"
+                    )
+            checked.add(name)
+
+    assert "telegram" in checked
+
+
 def test_package_manifests_do_not_import_runtimes() -> None:
     code = f"""
 import sys
