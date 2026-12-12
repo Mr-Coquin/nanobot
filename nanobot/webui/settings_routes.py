@@ -58,6 +58,7 @@ from nanobot.webui.settings_api import (
     settings_payload,
     settings_usage_payload,
     update_agent_settings,
+    update_file_actions_settings,
     update_image_generation_settings,
     update_model_call_order,
     update_model_configuration,
@@ -127,6 +128,7 @@ _SETTINGS_ROUTES = {
     "/api/settings/image-generation/update": _SettingsRoute("capabilities", "image-update", "settings.image_generation.update"),
     "/api/settings/transcription/update": _SettingsRoute("capabilities", "transcription-update", "settings.transcription.update"),
     "/api/settings/network-safety/update": _SettingsRoute("capabilities", "network-update", "settings.network_safety.update"),
+    "/api/settings/file-actions/update": _SettingsRoute("capabilities", "file-actions-update", "settings.file_actions.update"),
     "/api/settings/sandbox/check": _SettingsRoute("system", "sandbox-check", "settings.sandbox.check"),
     "/api/settings/runtime-config/update": _SettingsRoute("system", "runtime-config-update", "settings.runtime_config.update"),
     "/api/settings/cli-apps": _SettingsRoute("system", "cli-list"),
@@ -478,6 +480,7 @@ class WebUISettingsRouter:
             update_image=update_image_generation_settings,
             update_transcription=update_transcription_settings,
             update_network=update_network_safety_settings,
+            update_file_actions=update_file_actions_settings,
         )
 
     def _pairing_changed(self) -> None:

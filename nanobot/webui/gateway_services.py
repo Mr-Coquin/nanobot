@@ -11,6 +11,7 @@ from nanobot.agent.tools.mcp_metadata import MCPRuntimeSnapshot
 from nanobot.bus.events import InboundMessage
 from nanobot.channels.websocket.attachment_http import AttachmentHTTP
 from nanobot.channels.websocket.attachment_store import AttachmentStore
+from nanobot.config.errors import ConfigLoadError
 from nanobot.config.loader import get_config_path
 from nanobot.config.paths import get_media_dir
 from nanobot.webui.automation_routes import WebUIAutomationRoutes
@@ -24,6 +25,7 @@ from nanobot.webui.session_search import SESSION_SEARCH_PATH, SessionSearchHTTP
 from nanobot.webui.settings_services import WebUISettingsServices
 from nanobot.webui.temporary_chats import WebUITemporaryChats
 from nanobot.webui.transcript import WebUITranscriptRecorder
+from nanobot.webui.workspace_files import WorkspaceFilesActionsConfig, workspace_files_actions
 from nanobot.webui.workspace_files_http import WorkspaceFilesHTTP
 from nanobot.webui.workspaces import WebUIWorkspaceController
 from nanobot.webui.ws_http import GatewayHTTPHandler
@@ -126,6 +128,14 @@ def build_gateway_services(
         config = settings.config.load()
         return config.network.resolve_proxy(config.tools.web.use_proxy)
 
+    def resolve_files_actions() -> WorkspaceFilesActionsConfig:
+        """Read the switches from the saved config, so a Settings change applies at once."""
+        try:
+            return workspace_files_actions(settings.config.load())
+        except (ConfigLoadError, OSError, ValueError) as exc:
+            logger.warning("Files panel actions stay off: the gateway config could not be read ({})", exc)
+            return WorkspaceFilesActionsConfig()
+
     tokens = GatewayTokenStore()
     ingress = DEFAULT_WEBUI_INGRESS_POLICY
     minimum_frame_bytes = ingress.minimum_full_policy_frame_bytes()
@@ -170,6 +180,7 @@ def build_gateway_services(
         workspaces=workspaces,
         settings=settings,
         skills_workspace_path=workspace_path,
+        files_actions=resolve_files_actions,
         disabled_skills=disabled_skills,
         automation_routes=WebUIAutomationRoutes(
             session_manager=session_manager,
@@ -201,7 +212,9 @@ def build_gateway_services(
         tokens=tokens,
         media=media,
         uploads=uploads,
-        files=WorkspaceFilesHTTP(tokens, config, workspaces, ingress.attachments),
+        files=WorkspaceFilesHTTP(
+            tokens, config, workspaces, ingress.attachments, resolve_files_actions,
+        ),
         link_previews=LinkPreviewHTTP(tokens, config, resolve_link_preview_proxy),
         session_search=SessionSearchHTTP(tokens, config, session_manager),
         ingress=ingress,

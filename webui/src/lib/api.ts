@@ -13,6 +13,7 @@ import type {
   SessionModelOptions,
   ContextGraph,
   CliAppsPayload,
+  FileActionsSettingsUpdate,
   FilePreviewPayload,
   FileReferenceMetadata,
   ImageGenerationSettingsUpdate,
@@ -1534,6 +1535,13 @@ export async function updateNetworkSafetySettings(
       webui_default_access_mode: update.webuiDefaultAccessMode,
     },
   );
+}
+
+export async function updateFileActionsSettings(
+  transport: WebUIMutationTransport,
+  update: FileActionsSettingsUpdate,
+): Promise<SettingsPayload> {
+  return mutation<SettingsPayload>(transport, "settings.file_actions.update", { ...update });
 }
 
 export async function updateImageGenerationSettings(

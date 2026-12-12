@@ -9,6 +9,7 @@ import {
 import type { CapabilitySettingsState } from "@/components/settings/capabilities/useCapabilitySettingsState";
 import type { ApplySettingsPayload } from "@/components/settings/contracts";
 import {
+  updateFileActionsSettings,
   updateImageGenerationSettings,
   updateNetworkSafetySettings,
   updateTranscriptionSettings,
@@ -16,6 +17,7 @@ import {
 } from "@/lib/api";
 import type { NanobotClient } from "@/lib/nanobot-client";
 import type { ImageGenerationSettingsUpdate, SettingsPayload, WebSearchSettingsUpdate } from "@/lib/types";
+import { fileActionsFormFromPayload } from "@/components/settings/capabilities/FileActionsSettings";
 import { imageGenerationFormFromPayload } from "@/components/settings/capabilities/ImageGenerationSettings";
 import { transcriptionFormFromPayload } from "@/components/settings/capabilities/TranscriptionSettings";
 import { networkSafetyFormFromPayload } from "@/components/settings/capabilities/SecuritySettings";
@@ -38,8 +40,10 @@ export function useCapabilitySettingsActions({
   installCapabilities,
 }: CapabilitySettingsActionsOptions) {
   const {
+    fileActionsForm,
     imageGenerationForm,
     networkSafetyForm,
+    setFileActionsSaving,
     setImageGenerationSaving,
     setNetworkSafetySaving,
     setTranscriptionSaving,
@@ -53,7 +57,7 @@ export function useCapabilitySettingsActions({
   } = state;
   const latestWebSearchForm = useRef(webSearchForm);
   latestWebSearchForm.current = webSearchForm;
-  const setError = (section: "image" | "voice" | "web" | "safety", message?: string) =>
+  const setError = (section: "image" | "voice" | "web" | "safety" | "files", message?: string) =>
     state.setCapabilityErrors((prev) => ({ ...prev, [section]: message }));
 
   const persistImageSettings = async (values: ImageGenerationSettingsUpdate) => {
@@ -103,6 +107,24 @@ export function useCapabilitySettingsActions({
       return false;
     } finally {
       setTranscriptionSaving(false);
+    }
+  };
+
+  const saveFileActionsSettings = async () => {
+    if (!settings) return false;
+    setError("files");
+    setFileActionsSaving(true);
+    try {
+      const payload = await updateFileActionsSettings(client, fileActionsForm);
+      applyPayload(payload, { preserveAgentForm: true, preserveCapabilityForms: true });
+      state.setFileActionsForm((current) => current === fileActionsForm ? fileActionsFormFromPayload(payload) : current);
+      setError("files");
+      return true;
+    } catch (err) {
+      setError("files", (err as Error).message);
+      return false;
+    } finally {
+      setFileActionsSaving(false);
     }
   };
 
@@ -193,6 +215,7 @@ export function useCapabilitySettingsActions({
 
   return {
     handleWebSearchProviderChange,
+    saveFileActionsSettings,
     resetWebSearchDraft,
     saveImageGenerationSettings,
     saveImageRequestSettings,

@@ -144,6 +144,43 @@ describe("Settings capabilities", () => {
     await waitFor(() => expect(customProviderInput).toHaveValue("private/image-v2"));
   });
 
+  it("shows and saves the optional Files panel actions", async () => {
+    const payload = settingsPayload();
+    payload.file_actions = {
+      createFolders: false, renameMove: true, editText: false, overwriteUploads: false, delete: false,
+    };
+    requestMutationMock.mockImplementation(async (_action, update) => ({
+      ...payload,
+      file_actions: { ...payload.file_actions, ...update },
+    }));
+    renderSettingsView({ initialSection: "capabilities", initialSettings: payload });
+
+    expect(screen.getByRole("heading", { name: "Files panel actions" })).toBeVisible();
+    expect(screen.getByText("Let the Files panel create a folder in the open folder.")).toBeVisible();
+    expect(screen.getByText(/Let the Files panel open a text file up to .+ and save changes\./)).toBeVisible();
+    expect(screen.getByText("Warning: a replaced file cannot be restored from the Files panel.")).toBeVisible();
+    expect(screen.getByText(
+      "Warning: deleted items move to the .trash folder in the workspace and stay there until you empty it yourself.",
+    )).toBeVisible();
+    expect(screen.getByRole("switch", { name: "New folders" })).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: "Rename and move" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Edit text files" })).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: "Overwrite uploads" })).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: "Delete" })).not.toBeChecked();
+    expect(requestMutationMock).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("switch", { name: "Delete" }));
+
+    await waitFor(() => expect(requestMutationMock).toHaveBeenCalledWith(
+      "settings.file_actions.update",
+      { createFolders: false, renameMove: true, editText: false, overwriteUploads: false, delete: true },
+      20_000,
+    ));
+    expect(await screen.findByRole("switch", { name: "Delete" })).toBeChecked();
+    // The gateway reads the saved switches on every request, so nothing waits for a restart.
+    expect(screen.queryByText("Changes take effect after restart")).not.toBeInTheDocument();
+  });
+
   it("manages capability disclosure, switch queuing, and enabling or disabling image settings", async () => {
     const disabledPayload = settingsPayload();
     disabledPayload.image_generation.enabled = false;
@@ -196,7 +233,8 @@ describe("Settings capabilities", () => {
     expandPayload.image_generation.providers = [{ name: "openrouter", label: "OpenRouter", configured: true }];
     expandPayload.runtime_config = { "tools.web.enable": true, "agents.defaults.dream.enabled": true };
     renderSettingsView({ initialSection: "capabilities", initialSettings: expandPayload });
-    expect(screen.getAllByRole("switch")).toHaveLength(4);
+    // Four capability switches plus the five Files panel actions.
+    expect(screen.getAllByRole("switch")).toHaveLength(9);
     expect(screen.getByRole("button", { name: "Capabilities" })).toHaveAttribute("aria-current", "page");
     const editor = screen.getByRole("button", { name: "Image generation" });
     expect(editor).toHaveAttribute("aria-expanded", "false");

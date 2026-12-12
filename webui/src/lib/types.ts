@@ -1008,6 +1008,8 @@ export interface SettingsPayload extends RestartState {
     }>;
     updated_at?: string | null;
   };
+  /** Optional Files panel actions; every switch is off unless the gateway enables it. */
+  file_actions?: FileActionsSettingsUpdate;
   advanced: {
     restrict_to_workspace: boolean;
     workspace_sandbox?: {
@@ -1478,6 +1480,14 @@ export interface WebSearchSettingsUpdate {
 export interface NetworkSafetySettingsUpdate {
   webuiAllowLocalServiceAccess: boolean;
   webuiDefaultAccessMode: WebuiDefaultAccessMode;
+}
+
+export interface FileActionsSettingsUpdate {
+  createFolders: boolean;
+  renameMove: boolean;
+  editText: boolean;
+  overwriteUploads: boolean;
+  delete: boolean;
 }
 
 export interface ImageGenerationSettingsUpdate {

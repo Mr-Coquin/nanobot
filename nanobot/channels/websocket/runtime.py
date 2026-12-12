@@ -44,6 +44,7 @@ from nanobot.webui.http_utils import (
 from nanobot.webui.inbound_commands import WebUICommandRouter
 from nanobot.webui.outbound_delivery import ChatAudience, WebUIAudience, WebUIOutboundDelivery
 from nanobot.webui.websocket_logging import websockets_server_logger
+from nanobot.webui.workspace_files import WorkspaceFilesActionsConfig
 
 # Plain HTTP WebUI routes also run through websockets.process_request.
 _WEBUI_HTTP_OPEN_TIMEOUT_S = 360.0
@@ -212,6 +213,8 @@ class WebSocketConfig(Base):
     ping_timeout_s: float = Field(default=20.0, ge=5.0, le=300.0)
     ssl_certfile: str = ""
     ssl_keyfile: str = ""
+    # Optional Files panel actions; every switch is off until it is turned on.
+    files_actions: WorkspaceFilesActionsConfig = Field(default_factory=WorkspaceFilesActionsConfig)
 
     @field_validator("unix_socket_path")
     @classmethod

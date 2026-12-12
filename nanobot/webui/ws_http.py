@@ -151,9 +151,12 @@ from nanobot.webui.transcript import (
 )
 from nanobot.webui.workspace_browser import browse_workspace_directories, workspace_locations
 from nanobot.webui.workspace_files import (
+    WorkspaceFilesActionsConfig,
     WorkspaceFilesError,
     attachment_disposition,
     read_workspace_file,
+    read_workspace_text,
+    require_files_action,
     workspace_files_listing,
     workspace_files_search,
 )
@@ -233,6 +236,7 @@ _SESSION_FILE_PREVIEW_RE = re.compile(r"^/api/sessions/([^/]+)/file-preview$")
 _SESSION_FILES_RE = re.compile(r"^/api/sessions/([^/]+)/files$")
 _SESSION_FILES_SEARCH_RE = re.compile(r"^/api/sessions/([^/]+)/files/search$")
 _SESSION_FILE_DOWNLOAD_RE = re.compile(r"^/api/sessions/([^/]+)/files/download$")
+_SESSION_FILE_CONTENT_RE = re.compile(r"^/api/sessions/([^/]+)/files/content$")
 _SESSION_AUTOMATIONS_RE = re.compile(r"^/api/sessions/([^/]+)/automations$")
 _SESSION_SUBAGENT_THREAD_RE = re.compile(r"^/api/sessions/([^/]+)/subagents/([^/]+)/webui-thread$")
 _SESSION_SUBAGENTS_RE = re.compile(r"^/api/sessions/([^/]+)/subagents$")
@@ -408,6 +412,7 @@ class GatewayHTTPHandler:
         workspaces: WebUIWorkspaceController,
         settings: WebUISettingsServices,
         skills_workspace_path: Path,
+        files_actions: Callable[[], WorkspaceFilesActionsConfig],
         disabled_skills: set[str] | None = None,
         automation_routes: WebUIAutomationRoutes,
         channel_feature_action: Callable[..., Any] | None = None,
@@ -436,6 +441,7 @@ class GatewayHTTPHandler:
         self.ingress = ingress
         self.workspaces = workspaces
         self.settings = settings
+        self.files_actions = files_actions
         from nanobot.webui.remote_instances import RemoteInstances
 
         self.remote_instances = RemoteInstances(
@@ -880,6 +886,10 @@ class GatewayHTTPHandler:
         m = _SESSION_FILE_DOWNLOAD_RE.match(got)
         if m:
             return await asyncio.to_thread(self._handle_workspace_file_download, request, m.group(1))
+
+        m = _SESSION_FILE_CONTENT_RE.match(got)
+        if m:
+            return await asyncio.to_thread(self._handle_workspace_file_content, request, m.group(1))
 
         m = _SESSION_AUTOMATIONS_RE.match(got)
         if m:
@@ -1432,6 +1442,7 @@ class GatewayHTTPHandler:
                 _query_first(query, "path") or "",
                 scope=scope,
                 show_hidden=_query_first(query, "hidden") == "1",
+                actions=self.files_actions(),
             )
         except WorkspaceFilesError as e:
             return _http_error(e.status, e.message)
@@ -1479,6 +1490,22 @@ class GatewayHTTPHandler:
                 ("X-Content-Type-Options", "nosniff"),
                 ("Cache-Control", "no-store"),
             ],
+        )
+
+    def _handle_workspace_file_content(self, request: WsRequest, key: str) -> Response:
+        decoded_key = self._authorize_websocket_session(request, key)
+        if isinstance(decoded_key, Response):
+            return decoded_key
+        try:
+            require_files_action(self.files_actions(), "edit_text")
+            scope = self.workspaces.scope_for_session_key(decoded_key)
+            payload = read_workspace_text(_query_first(_parse_query(request.path), "path"), scope=scope)
+        except WorkspaceFilesError as e:
+            return _http_error(e.status, e.message)
+        return _http_json_response(
+            payload,
+            accept_encoding=_combined_list_header(request.headers, "Accept-Encoding"),
+            extra_headers=_NO_STORE_HEADERS,
         )
 
     def _handle_session_automations(self, request: WsRequest, key: str) -> Response:

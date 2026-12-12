@@ -5,6 +5,10 @@ import {
   imageGenerationFormFromPayload,
 } from "@/components/settings/capabilities/ImageGenerationSettings";
 import {
+  DEFAULT_FILE_ACTIONS_FORM,
+  fileActionsFormFromPayload,
+} from "@/components/settings/capabilities/FileActionsSettings";
+import {
   DEFAULT_NETWORK_SAFETY_FORM,
   networkSafetyFormFromPayload,
 } from "@/components/settings/capabilities/SecuritySettings";
@@ -17,6 +21,7 @@ import {
   webSearchFormFromPayload,
 } from "@/components/settings/capabilities/WebSettings";
 import type {
+  FileActionsSettingsUpdate,
   ImageGenerationSettingsUpdate,
   NetworkSafetySettingsUpdate,
   SettingsPayload,
@@ -25,11 +30,12 @@ import type {
 } from "@/lib/types";
 
 export function useCapabilitySettingsState(initialSettings: SettingsPayload | null) {
-  const [capabilityErrors, setCapabilityErrors] = useState<Partial<Record<"image" | "voice" | "web" | "safety", string>>>({});
+  const [capabilityErrors, setCapabilityErrors] = useState<Partial<Record<"image" | "voice" | "web" | "safety" | "files", string>>>({});
   const [webSearchSaving, setWebSearchSaving] = useState(false);
   const [imageGenerationSaving, setImageGenerationSaving] = useState(false);
   const [transcriptionSaving, setTranscriptionSaving] = useState(false);
   const [networkSafetySaving, setNetworkSafetySaving] = useState(false);
+  const [fileActionsSaving, setFileActionsSaving] = useState(false);
   const [webSearchForm, setWebSearchForm] = useState<WebSearchSettingsUpdate>(() =>
     initialSettings ? webSearchFormFromPayload(initialSettings) : DEFAULT_WEB_SEARCH_FORM,
   );
@@ -44,12 +50,19 @@ export function useCapabilitySettingsState(initialSettings: SettingsPayload | nu
   const [networkSafetyForm, setNetworkSafetyForm] = useState<NetworkSafetySettingsUpdate>(() =>
     initialSettings ? networkSafetyFormFromPayload(initialSettings) : DEFAULT_NETWORK_SAFETY_FORM,
   );
+  const [fileActionsForm, setFileActionsForm] = useState<FileActionsSettingsUpdate>(() =>
+    initialSettings ? fileActionsFormFromPayload(initialSettings) : DEFAULT_FILE_ACTIONS_FORM,
+  );
   const [webSearchKeyVisible, setWebSearchKeyVisible] = useState(false);
   const [webSearchKeyEditing, setWebSearchKeyEditing] = useState(false);
 
   return {
     capabilityErrors,
     setCapabilityErrors,
+    fileActionsForm,
+    fileActionsSaving,
+    setFileActionsForm,
+    setFileActionsSaving,
     imageGenerationForm,
     imageGenerationSaving,
     networkSafetyForm,

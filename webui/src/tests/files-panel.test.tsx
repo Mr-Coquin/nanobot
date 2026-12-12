@@ -15,6 +15,30 @@ const MODIFIED = "2026-01-01T00:00:00+00:00";
 interface PayloadOverrides {
   truncated?: boolean;
   can_upload?: boolean;
+  actions?: Record<string, boolean>;
+}
+
+const ALL_ACTIONS = {
+  createFolders: true,
+  renameMove: true,
+  editText: true,
+  overwriteUploads: true,
+  delete: true,
+};
+
+/** The listing reports which optional actions the gateway enforces. */
+function enabled(...names: Array<keyof typeof ALL_ACTIONS>) {
+  return Object.fromEntries(
+    Object.keys(ALL_ACTIONS).map((key) => [key, names.includes(key as keyof typeof ALL_ACTIONS)]),
+  );
+}
+
+function postCall() {
+  return fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
+}
+
+function postBody(init: RequestInit | undefined) {
+  return JSON.parse(String(init?.body));
 }
 
 function payload(path: string, showHidden: boolean, overrides: PayloadOverrides = {}) {
@@ -461,7 +485,10 @@ describe("FilesPanel", () => {
 
     await user.click(screen.getByRole("switch", { name: "Search in subfolders" }));
 
-    expect(await screen.findByText("docs/deep/inner.txt")).toBeInTheDocument();
+    // A result shows its own name; the folder it lives in goes to the meta line.
+    const result = await screen.findByText("inner.txt");
+    expect(within(result.closest("li") as HTMLElement).getByTestId("files-row-meta"))
+      .toHaveTextContent("docs/deep");
     expect(screen.getByText("Only the first results are shown")).toBeInTheDocument();
     const searchCall = fetchMock.mock.calls.find(([url]) => String(url).includes("/files/search?"));
     expect(String(searchCall?.[0])).toBe("/api/sessions/websocket%3Aa/files/search?path=&q=inner&hidden=0");
@@ -512,4 +539,369 @@ describe("FilesPanel", () => {
     await user.hover(name);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(longName);
   });
+
+  it("keeps the buttons beside the name and the size and date on one meta line", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const query = listingQuery(input);
+      return jsonResponse(payload(query.get("path") ?? "", query.get("hidden") === "1", {
+        actions: enabled("delete"),
+      }));
+    });
+    renderPanel();
+    await user.click(screen.getByRole("button", { name: "Files" }));
+    await screen.findByText("notes.md");
+
+    for (const row of screen.getAllByTestId("files-row")) {
+      const text = within(row).getByTestId("files-row-text");
+      const actions = within(row).getByTestId("files-row-actions");
+      // The two columns share one line, so the buttons cannot drop under the meta line.
+      const line = text.parentElement as HTMLElement;
+      expect(actions.parentElement).toBe(line);
+      expect(line.children).toHaveLength(2);
+      expect(line).toHaveClass("flex", "items-center");
+      expect(text).toHaveClass("min-w-0", "flex-1");
+      expect(actions).toHaveClass("shrink-0");
+      expect(within(text).getByTestId("files-row-meta")).toHaveClass("truncate");
+    }
+
+    const file = screen.getByText("notes.md").closest("li") as HTMLElement;
+    const fileActions = within(file).getByTestId("files-row-actions");
+    expect(fileActions).toContainElement(within(file).getByRole("link", { name: /Download/ }));
+    expect(fileActions).toContainElement(within(file).getByRole("button", { name: "Open" }));
+    expect(fileActions).toContainElement(within(file).getByRole("button", { name: "Actions — notes.md" }));
+
+    // The size and the date are one element, not two.
+    const meta = within(file).getByTestId("files-row-meta");
+    expect(meta).toHaveTextContent("2.0 KB");
+    expect(meta.textContent).toContain("·");
+    expect(meta.children).toHaveLength(0);
+
+    const folder = screen.getByRole("button", { name: "docs/" }).closest("li") as HTMLElement;
+    expect(within(folder).getByTestId("files-row-text"))
+      .toContainElement(within(folder).getByRole("button", { name: "docs/" }));
+    expect(within(folder).getByTestId("files-row-actions"))
+      .toContainElement(within(folder).getByRole("button", { name: "Actions — docs/" }));
+  });
+
+  it("shows only the actions the listing reports", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const query = listingQuery(input);
+      return jsonResponse(payload(query.get("path") ?? "", query.get("hidden") === "1", {
+        actions: enabled("createFolders", "editText", "delete"),
+      }));
+    });
+    renderPanel();
+    await user.click(screen.getByRole("button", { name: "Files" }));
+    expect(await screen.findByText("notes.md")).toBeInTheDocument();
+
+    expect(screen.getByRole("button", { name: "New folder" })).toBeInTheDocument();
+    // Every row's menu names the entry it opens, so the rows can be told apart.
+    const menus = screen.getAllByRole("button", { name: /^Actions — / });
+    expect(menus.map((menu) => menu.getAttribute("aria-label"))).toEqual([
+      "Actions — docs/", "Actions — notes.md",
+    ]);
+    expect(menus[1]).toHaveAttribute("aria-haspopup", "menu");
+    await user.click(menus[1]);
+
+    expect(await screen.findByRole("menuitem", { name: "Edit" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Delete" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Rename or move" })).not.toBeInTheDocument();
+  });
+
+  it("offers no action buttons when the listing reports none", async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    await user.click(screen.getByRole("button", { name: "Files" }));
+    expect(await screen.findByText("notes.md")).toBeInTheDocument();
+
+    expect(screen.queryByRole("button", { name: "New folder" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Actions — / })).not.toBeInTheDocument();
+  });
+
+  it("creates a folder in the open folder", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "POST") return jsonResponse({ name: "drafts", path: "drafts" }, 201);
+      const query = listingQuery(input);
+      return jsonResponse(payload(query.get("path") ?? "", query.get("hidden") === "1", {
+        actions: enabled("createFolders"),
+      }));
+    });
+    renderPanel();
+    await user.click(screen.getByRole("button", { name: "Files" }));
+    await screen.findByText("notes.md");
+
+    await user.click(screen.getByRole("button", { name: "New folder" }));
+    await user.type(screen.getByLabelText("Folder name"), "drafts");
+    await user.click(screen.getByRole("button", { name: "Create" }));
+
+    await waitFor(() => expect(screen.getByText("Created drafts")).toBeInTheDocument());
+    const [url, init] = postCall() ?? [];
+    expect(String(url)).toBe("/api/sessions/websocket%3Aa/files/mkdir");
+    expect(postBody(init)).toEqual({ path: "", name: "drafts" });
+  });
+
+  it("renames or moves an entry through the row menu", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "POST") return jsonResponse({ path: "docs/renamed.md" });
+      const query = listingQuery(input);
+      return jsonResponse(payload(query.get("path") ?? "", query.get("hidden") === "1", {
+        actions: enabled("renameMove"),
+      }));
+    });
+    renderPanel();
+    await user.click(screen.getByRole("button", { name: "Files" }));
+    await screen.findByText("notes.md");
+
+    await user.click(screen.getAllByRole("button", { name: /^Actions — / })[1]);
+    await user.click(await screen.findByRole("menuitem", { name: "Rename or move" }));
+    const field = screen.getByLabelText("New path");
+    await user.clear(field);
+    await user.type(field, "docs/renamed.md");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(screen.getByText("Moved to docs/renamed.md")).toBeInTheDocument());
+    const [url, init] = postCall() ?? [];
+    expect(String(url)).toBe("/api/sessions/websocket%3Aa/files/move");
+    expect(postBody(init)).toEqual({ path: "notes.md", target: "docs/renamed.md" });
+  });
+
+  it("asks before deleting and moves the item to the trash", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "POST") return jsonResponse({ path: "notes.md", trash: ".trash/20260101T000000000000Z/notes.md" });
+      const query = listingQuery(input);
+      return jsonResponse(payload(query.get("path") ?? "", query.get("hidden") === "1", {
+        actions: enabled("delete"),
+      }));
+    });
+    renderPanel();
+    await user.click(screen.getByRole("button", { name: "Files" }));
+    await screen.findByText("notes.md");
+
+    await user.click(screen.getAllByRole("button", { name: /^Actions — / })[1]);
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    const confirm = screen.getByRole("dialog", { name: "Delete notes.md?" });
+    // Nothing is sent until the confirmation is accepted.
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+    await user.click(within(confirm).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(screen.getByText("Moved notes.md to the trash")).toBeInTheDocument());
+    const [url, init] = postCall() ?? [];
+    expect(String(url)).toBe("/api/sessions/websocket%3Aa/files/delete");
+    expect(postBody(init)).toEqual({ path: "notes.md" });
+  });
+
+  it("reports an action the gateway refuses", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "POST") return jsonResponse({ error: "file action disabled" }, 403);
+      const query = listingQuery(input);
+      return jsonResponse(payload(query.get("path") ?? "", query.get("hidden") === "1", {
+        actions: enabled("delete"),
+      }));
+    });
+    renderPanel();
+    await user.click(screen.getByRole("button", { name: "Files" }));
+    await screen.findByText("notes.md");
+
+    await user.click(screen.getAllByRole("button", { name: /^Actions — / })[1]);
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Delete notes.md?" })).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(screen.getByText("This action is turned off in Settings")).toBeInTheDocument());
+    expect(screen.queryByText(/file action disabled/)).not.toBeInTheDocument();
+    // The confirmation stays open, so the user can read the refusal before closing it.
+    const refused = screen.getByRole("dialog", { name: "Delete notes.md?" });
+    await user.click(within(refused).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Delete notes.md?" })).not.toBeInTheDocument());
+  });
+
+  it("edits a text file and saves it with the version it was opened with", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (init?.method === "POST") return jsonResponse({ path: "notes.md", content: "hello!", version: "v2", size: 6 });
+      if (url.includes("/files/content?")) {
+        return jsonResponse({ path: "notes.md", content: "hello", version: "v1", size: 5 });
+      }
+      const query = listingQuery(input);
+      return jsonResponse(payload(query.get("path") ?? "", query.get("hidden") === "1", {
+        actions: enabled("editText"),
+      }));
+    });
+    renderPanel();
+    await user.click(screen.getByRole("button", { name: "Files" }));
+    await screen.findByText("notes.md");
+
+    // Only files can be edited, so only the file row has a menu.
+    await user.click(screen.getByRole("button", { name: /^Actions — / }));
+    await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
+    const editor = await screen.findByRole("dialog", { name: "notes.md" });
+    const text = within(editor).getByLabelText("Edit");
+    await user.type(text, "!");
+    await user.click(within(editor).getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(screen.getByText("Saved notes.md")).toBeInTheDocument());
+    const [url, init] = postCall() ?? [];
+    expect(String(url)).toBe("/api/sessions/websocket%3Aa/files/content");
+    expect(postBody(init)).toEqual({ path: "notes.md", content: "hello!", version: "v1" });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "notes.md" })).not.toBeInTheDocument());
+  });
+
+  it("keeps the editor open when the file changed since it was opened", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (init?.method === "POST") return jsonResponse({ error: "file changed" }, 409);
+      if (url.includes("/files/content?")) {
+        return jsonResponse({ path: "notes.md", content: "hello", version: "v1", size: 5 });
+      }
+      const query = listingQuery(input);
+      return jsonResponse(payload(query.get("path") ?? "", query.get("hidden") === "1", {
+        actions: enabled("editText"),
+      }));
+    });
+    renderPanel();
+    await user.click(screen.getByRole("button", { name: "Files" }));
+    await screen.findByText("notes.md");
+
+    // Only files can be edited, so only the file row has a menu.
+    await user.click(screen.getByRole("button", { name: /^Actions — / }));
+    await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
+    const editor = await screen.findByRole("dialog", { name: "notes.md" });
+    await user.click(within(editor).getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(screen.getByText(
+      "This file changed since you opened it. Close the editor and open it again.",
+    )).toBeInTheDocument());
+    expect(screen.getByRole("dialog", { name: "notes.md" })).toBeInTheDocument();
+    await user.click(within(screen.getByRole("dialog", { name: "notes.md" })).getByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "notes.md" })).not.toBeInTheDocument());
+  });
+
+  it("asks before replacing an existing file and then sends the overwrite flag", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (init?.method === "POST") {
+        return url.includes("overwrite=1")
+          ? jsonResponse({ name: "notes.md", path: "notes.md", size: 1 }, 201)
+          : jsonResponse({ error: "a file with this name already exists" }, 409);
+      }
+      const query = listingQuery(input);
+      return jsonResponse(payload(query.get("path") ?? "", query.get("hidden") === "1", {
+        actions: enabled("overwriteUploads"),
+      }));
+    });
+    renderPanel();
+    await user.click(screen.getByRole("button", { name: "Files" }));
+    await screen.findByText("notes.md");
+
+    const input = screen.getByLabelText("Upload", { selector: "input" });
+    await user.upload(input, new File(["x"], "notes.md", { type: "text/plain" }));
+    const confirm = await screen.findByRole("dialog", { name: "Replace notes.md?" });
+    await user.click(within(confirm).getByRole("button", { name: "Replace" }));
+
+    await waitFor(() => expect(screen.getByText("Replaced notes.md")).toBeInTheDocument());
+    const uploads = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
+    expect(uploads).toHaveLength(2);
+    expect(String(uploads[0][0])).toBe("/api/sessions/websocket%3Aa/files/upload?path=");
+    expect(String(uploads[1][0])).toBe("/api/sessions/websocket%3Aa/files/upload?path=&overwrite=1");
+  });
+
+  it("asks about each existing name and still uploads the other files", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (init?.method === "POST") {
+        const headers = init.headers as Record<string, string>;
+        const name = decodeURIComponent(headers["X-File-Name"]);
+        if (url.includes("overwrite=1")) return jsonResponse({ name, path: name, size: 1 }, 201);
+        if (name !== "fresh.txt") return jsonResponse({ error: "a file with this name already exists" }, 409);
+        return jsonResponse({ name, path: name, size: 1 }, 201);
+      }
+      const query = listingQuery(input);
+      return jsonResponse(payload(query.get("path") ?? "", query.get("hidden") === "1", {
+        actions: enabled("overwriteUploads"),
+      }));
+    });
+    renderPanel();
+    await user.click(screen.getByRole("button", { name: "Files" }));
+    await screen.findByText("notes.md");
+
+    const input = screen.getByLabelText("Upload", { selector: "input" });
+    await user.upload(input, [
+      new File(["x"], "notes.md", { type: "text/plain" }),
+      new File(["x"], "fresh.txt", { type: "text/plain" }),
+      new File(["x"], "old.txt", { type: "text/plain" }),
+    ]);
+
+    // Every file was tried, so one existing name no longer drops the rest.
+    await waitFor(() => expect(screen.getByText("Uploaded fresh.txt")).toBeInTheDocument());
+    const attempts = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
+    expect(attempts.map(([, init]) => decodeURIComponent((init?.headers as Record<string, string>)["X-File-Name"])))
+      .toEqual(["notes.md", "fresh.txt", "old.txt"]);
+
+    // The first conflict is asked about, and the second one after it.
+    const first = await screen.findByRole("dialog", { name: "Replace notes.md?" });
+    await user.click(within(first).getByRole("button", { name: "Replace" }));
+    const second = await screen.findByRole("dialog", { name: "Replace old.txt?" });
+    await user.click(within(second).getByRole("button", { name: "Replace" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Replace old.txt?" })).not.toBeInTheDocument());
+    const overwrites = fetchMock.mock.calls.filter(([url, init]) =>
+      init?.method === "POST" && String(url).includes("overwrite=1"));
+    expect(overwrites).toHaveLength(2);
+  });
+
+  it("asks the gateway for the search results again after an action", async () => {
+    const user = userEvent.setup();
+    const searchCalls = () => fetchMock.mock.calls
+      .filter(([url]) => String(url).includes("/files/search?")).length;
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (init?.method === "POST") {
+        return jsonResponse({ path: "docs/deep/inner.txt", trash: ".trash/stamp/docs/deep/inner.txt" });
+      }
+      const query = listingQuery(input);
+      if (url.includes("/files/search?")) {
+        return jsonResponse({
+          path: query.get("path") ?? "",
+          query: query.get("q") ?? "",
+          entries: [{
+            path: "docs/deep/inner.txt", name: "inner.txt", kind: "file", size: 12, modified: MODIFIED,
+          }],
+          truncated: false,
+          scanned: 3,
+        });
+      }
+      return jsonResponse(payload(query.get("path") ?? "", query.get("hidden") === "1", {
+        actions: enabled("delete"),
+      }));
+    });
+    renderPanel();
+    await user.click(screen.getByRole("button", { name: "Files" }));
+    await screen.findByText("notes.md");
+
+    await user.type(screen.getByLabelText("Filter files"), "inner");
+    await user.click(screen.getByRole("switch", { name: "Search in subfolders" }));
+    const found = await screen.findByText("inner.txt");
+    expect(within(found.closest("li") as HTMLElement).getByTestId("files-row-meta"))
+      .toHaveTextContent("docs/deep");
+    const before = searchCalls();
+
+    await user.click(screen.getByRole("button", { name: "Actions — docs/deep/inner.txt" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Delete docs/deep/inner.txt?" }))
+      .getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(screen.getByText("Moved docs/deep/inner.txt to the trash")).toBeInTheDocument());
+    // The list under a running search is the search answer, so it is asked again.
+    await waitFor(() => expect(searchCalls()).toBeGreaterThan(before));
+  });
 });
+

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { fileActionsFormFromPayload } from "@/components/settings/capabilities/FileActionsSettings";
 import { imageGenerationFormFromPayload } from "@/components/settings/capabilities/ImageGenerationSettings";
 import { networkSafetyFormFromPayload } from "@/components/settings/capabilities/SecuritySettings";
 import { transcriptionFormFromPayload } from "@/components/settings/capabilities/TranscriptionSettings";
@@ -100,12 +101,12 @@ export function useSettingsController({
   } = modelState;
   const capabilityState = useCapabilitySettingsState(initialSettings);
   const {
-    imageGenerationForm, networkSafetyForm,
-    setImageGenerationForm, setNetworkSafetyForm, setTranscriptionForm, setWebSearchForm,
+    fileActionsForm, imageGenerationForm, networkSafetyForm,
+    setFileActionsForm, setImageGenerationForm, setNetworkSafetyForm, setTranscriptionForm, setWebSearchForm,
     transcriptionForm, webSearchForm,
   } = capabilityState;
-  const draftsRef = useRef({ form, imageGenerationForm, networkSafetyForm, transcriptionForm, webSearchForm });
-  draftsRef.current = { form, imageGenerationForm, networkSafetyForm, transcriptionForm, webSearchForm };
+  const draftsRef = useRef({ form, fileActionsForm, imageGenerationForm, networkSafetyForm, transcriptionForm, webSearchForm });
+  draftsRef.current = { form, fileActionsForm, imageGenerationForm, networkSafetyForm, transcriptionForm, webSearchForm };
   const systemState = useSystemSettingsState(getToolsCatalog(client, token));
   const featureCatalog = systemState.nanobotFeatures?.features ?? [];
 
@@ -143,6 +144,7 @@ export function useSettingsController({
         setImageGenerationForm(imageGenerationFormFromPayload(payload));
         setTranscriptionForm(transcriptionFormFromPayload(payload));
         setNetworkSafetyForm(networkSafetyFormFromPayload(payload));
+        setFileActionsForm(fileActionsFormFromPayload(payload));
       }
       onSettingsChange?.(payload);
     },
@@ -215,7 +217,8 @@ export function useSettingsController({
     const current = draftsRef.current;
     applyPayload(payload, {
       preserveAgentForm: current.form !== requestDrafts.form,
-      preserveCapabilityForms: current.imageGenerationForm !== requestDrafts.imageGenerationForm ||
+      preserveCapabilityForms: current.fileActionsForm !== requestDrafts.fileActionsForm ||
+        current.imageGenerationForm !== requestDrafts.imageGenerationForm ||
         current.networkSafetyForm !== requestDrafts.networkSafetyForm ||
         current.transcriptionForm !== requestDrafts.transcriptionForm || current.webSearchForm !== requestDrafts.webSearchForm,
     });
@@ -300,6 +303,7 @@ export function useSettingsController({
   const imageGenerationDirty = useCapabilityDirty(settings, imageGenerationForm, imageGenerationFormFromPayload);
   const transcriptionDirty = useCapabilityDirty(settings, transcriptionForm, transcriptionFormFromPayload);
   const networkSafetyDirty = useCapabilityDirty(settings, networkSafetyForm, networkSafetyFormFromPayload);
+  const fileActionsDirty = useCapabilityDirty(settings, fileActionsForm, fileActionsFormFromPayload);
 
   const configuredModelProviderOptions = useMemo(
     () =>
@@ -367,6 +371,7 @@ export function useSettingsController({
   const modelEdits = useEditCompletion(form, modelDirty, modelActions.saveModelSettings,
     !modelState.modelPresetCreating && !!form.model.trim(), modelActions.modelEditIdentity);
   const safetyEdits = useEditCompletion(networkSafetyForm, networkSafetyDirty, capabilityActions.saveNetworkSafetySettings);
+  const fileActionsEdits = useEditCompletion(fileActionsForm, fileActionsDirty, capabilityActions.saveFileActionsSettings);
   const imageEdits = useEditCompletion(imageGenerationForm, imageGenerationDirty, capabilityActions.saveImageGenerationSettings,
     !imageGenerationForm.enabled || Boolean(settings?.image_generation.providers.find(
       (provider) => provider.name === imageGenerationForm.provider,
@@ -384,6 +389,7 @@ export function useSettingsController({
     capabilityActions,
     modelEdits,
     safetyEdits,
+    fileActionsEdits,
     imageEdits,
     transcriptionEdits,
     webEdits,
@@ -394,6 +400,7 @@ export function useSettingsController({
     closeProviderOAuthFlow,
     error,
     featureCatalog,
+    fileActionsDirty,
     hostEngineApplying,
     imageGenerationDirty,
     loading,

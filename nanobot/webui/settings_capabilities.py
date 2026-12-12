@@ -6,6 +6,8 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Callable, TypedDict
 
+from pydantic.alias_generators import to_camel
+
 from nanobot.agent.tools.web import SEARCH_PROVIDER_OPTIONS
 from nanobot.audio.transcription import resolve_transcription_config
 from nanobot.audio.transcription_registry import (
@@ -42,6 +44,7 @@ from nanobot.webui.settings_models import (
     mask_secret_hint,
     provider_configured_for_settings,
 )
+from nanobot.webui.workspace_files import WorkspaceFilesActionsConfig, workspace_files_actions
 from nanobot.webui.workspaces import (
     read_webui_default_access_mode,
 )
@@ -58,6 +61,7 @@ class CapabilitySettingsOperations:
     update_image: SettingsOperation
     update_transcription: SettingsOperation
     update_network: SettingsOperation
+    update_file_actions: SettingsOperation
 
 
 class CapabilitySettingsPayload(TypedDict):
@@ -66,6 +70,45 @@ class CapabilitySettingsPayload(TypedDict):
     observability: dict[str, Any]
     image_generation: dict[str, Any]
     transcription: dict[str, Any]
+    file_actions: dict[str, Any]
+
+
+_FILE_ACTION_NAMES = tuple(WorkspaceFilesActionsConfig.model_fields)
+
+
+def file_actions_payload(config: Config) -> dict[str, Any]:
+    """Return the Files panel switches as the WebUI settings DTO."""
+    return workspace_files_actions(config).model_dump(by_alias=True)
+
+
+def update_file_actions_settings(config: Config, query: QueryParams) -> bool:
+    """Store the Files panel switches in the websocket channel section."""
+    current = workspace_files_actions(config)
+    updated = current.model_copy(deep=True)
+    seen = False
+    for name in _FILE_ACTION_NAMES:
+        # A WebSocket mutation carries native JSON booleans; an HTTP query carries text.
+        value = boolean_param_alias(query, name, to_camel(name))
+        if value is None:
+            continue
+        seen = True
+        setattr(updated, name, value)
+    if not seen:
+        raise WebUISettingsError("at least one file action is required")
+    if updated == current:
+        return False
+    section = getattr(config.channels, "websocket", None)
+    if isinstance(section, dict):
+        stored = dict(section)
+    elif hasattr(section, "model_dump"):
+        # A section that arrives as a model keeps every other channel setting:
+        # flattening it to the switches alone would drop them from the file.
+        stored = section.model_dump(by_alias=True)
+    else:
+        raise WebUISettingsError("the websocket channel section cannot be updated")
+    stored["filesActions"] = updated.model_dump(by_alias=True)
+    setattr(config.channels, "websocket", stored)
+    return True
 
 
 _WEB_SEARCH_PROVIDER_OPTIONS = SEARCH_PROVIDER_OPTIONS
@@ -220,6 +263,7 @@ def capability_settings_payload(
             "max_upload_mb": transcription.max_upload_mb,
             "providers": _transcription_provider_rows(config),
         },
+        "file_actions": file_actions_payload(config),
     }
 
 
@@ -487,6 +531,7 @@ class CapabilitySettingsHandler:
             "transcription-update": operations.update_transcription,
             "network-update": operations.update_network,
             "image-update": operations.update_image,
+            "file-actions-update": operations.update_file_actions,
         }.get(action)
         if mutation is None:
             return SettingsRouteResult.failure(404, "unknown settings action")

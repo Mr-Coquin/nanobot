@@ -14,9 +14,11 @@ from websockets.datastructures import Headers
 from websockets.http11 import Request
 
 from nanobot.channels.websocket.runtime import WebSocketConfig
+from nanobot.config.loader import get_config_path
 from nanobot.webui.gateway_services import GatewayServices, build_gateway_services
 from nanobot.webui.workspace_files import (
     MAX_DOWNLOAD_BYTES,
+    MAX_EDIT_BYTES,
     MAX_SEARCH_RESULTS,
     workspace_files_search,
 )
@@ -26,6 +28,14 @@ _ENC = quote(_KEY, safe="")
 _AUTH = Headers([("Authorization", "Bearer tok")])
 _UPLOAD_HEADERS = {"Authorization": "Bearer tok"}
 _UPLOAD_PATH = f"/api/sessions/{_ENC}/files/upload"
+_ACTIONS_OFF = {
+    "createFolders": False,
+    "renameMove": False,
+    "editText": False,
+    "overwriteUploads": False,
+    "delete": False,
+}
+_ACTIONS_ON = dict.fromkeys(_ACTIONS_OFF, True)
 
 
 @pytest.fixture(autouse=True)
@@ -34,7 +44,18 @@ def _isolate_runtime_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr("nanobot.config.loader._current_config_path", tmp_path / "config.json")
 
 
-def _gateway(workspace: Path, *, restrict: bool = False) -> GatewayServices:
+def _gateway(
+    workspace: Path,
+    *,
+    restrict: bool = False,
+    actions: dict[str, bool] | None = None,
+) -> GatewayServices:
+    if actions is not None:
+        # The routes read the saved gateway config on every request.
+        get_config_path().write_text(
+            json.dumps({"channels": {"websocket": {"filesActions": actions}}}),
+            encoding="utf-8",
+        )
     config = WebSocketConfig.model_validate({
         "enabled": True, "allowFrom": ["*"], "host": "127.0.0.1", "port": 29900,
         "path": "/ws", "websocketRequiresToken": False,
@@ -75,8 +96,25 @@ def _download(gateway: GatewayServices, query: str, *, authorized: bool = True) 
     )
 
 
+def _content(gateway: GatewayServices, query: str, *, authorized: bool = True) -> Any:
+    return gateway.http._handle_workspace_file_content(
+        Request(f"/api/sessions/{_ENC}/files/content?{query}", _AUTH if authorized else Headers()),
+        _ENC,
+    )
+
+
 def _payload(response: Any) -> dict[str, Any]:
     return json.loads(response.body.decode("utf-8"))
+
+
+async def _post(
+    client: TestClient, action: str, body: dict[str, Any], *, authorized: bool = True,
+) -> Any:
+    return await client.post(
+        f"/api/sessions/{_ENC}/files/{action}",
+        json=body,
+        headers=_UPLOAD_HEADERS if authorized else {},
+    )
 
 
 async def _upload_client(gateway: GatewayServices) -> TestClient:
@@ -691,5 +729,460 @@ async def test_windows_device_names_and_streams_are_refused(tmp_path: Path) -> N
         assert _listing(gateway, "path=notes.md%3Ahidden").status_code == 400
         assert _listing(gateway, "path=sub%3Astream").status_code == 400
         assert _download(gateway, "path=notes.md%3Ahidden").status_code == 400
+    finally:
+        await client.close()
+
+
+def test_listing_reports_the_enabled_actions(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    assert _payload(_listing(_gateway(workspace), ""))["actions"] == _ACTIONS_OFF
+    enabled = _payload(_listing(_gateway(workspace, actions={"delete": True}), ""))
+    assert enabled["actions"] == {**_ACTIONS_OFF, "delete": True}
+
+
+@pytest.mark.asyncio
+async def test_every_action_is_refused_until_it_is_enabled(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    gateway = _gateway(workspace)
+    client = await _upload_client(gateway)
+    try:
+        assert (await _post(client, "mkdir", {"path": "", "name": "new"}, authorized=False)).status == 401
+        assert (await _post(client, "mkdir", {"path": "", "name": "new"})).status == 403
+        assert (await _post(client, "move", {"path": "notes.md", "target": "renamed.md"})).status == 403
+        assert (await _post(client, "delete", {"path": "notes.md"})).status == 403
+        assert (await _post(client, "content", {"path": "notes.md", "content": "x", "version": "v"})).status == 403
+        overwrite = await client.post(
+            f"{_UPLOAD_PATH}?overwrite=1", data=b"x",
+            headers={**_UPLOAD_HEADERS, "X-File-Name": "notes.md"},
+        )
+        assert overwrite.status == 403
+        assert _content(gateway, "path=notes.md").status_code == 403
+        assert _content(gateway, "path=notes.md", authorized=False).status_code == 401
+        assert (workspace / "notes.md").read_bytes() == b"# notes\n"
+        assert not (workspace / "new").exists()
+        assert not (workspace / ".trash").exists()
+    finally:
+        await client.close()
+
+
+@pytest.mark.asyncio
+async def test_enabled_actions_create_rename_move_and_trash(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    (workspace / ".git" / "hooks").mkdir(parents=True)
+    (workspace / ".git" / "hooks" / "pre-commit").write_bytes(b"hook\n")
+    gateway = _gateway(workspace, actions={"createFolders": True, "renameMove": True, "delete": True})
+    client = await _upload_client(gateway)
+    try:
+        created = await _post(client, "mkdir", {"path": "sub", "name": "docs"})
+        assert created.status == 200
+        assert await created.json() == {"name": "docs", "path": "sub/docs"}
+        assert (workspace / "sub" / "docs").is_dir()
+        # A name is sanitised like an upload name, and an existing target is refused.
+        assert (await _post(client, "mkdir", {"path": "", "name": ".."})).status == 400
+        assert (await _post(client, "mkdir", {"path": "", "name": "notes.md"})).status == 409
+        assert (await _post(client, "mkdir", {"path": ".git", "name": "new"})).status == 403
+        assert (await _post(client, "mkdir", {"path": "missing", "name": "new"})).status == 404
+
+        moved = await _post(client, "move", {"path": "sub/inner.txt", "target": "sub/docs/renamed.txt"})
+        assert moved.status == 200
+        assert await moved.json() == {"path": "sub/docs/renamed.txt"}
+        assert (workspace / "sub" / "docs" / "renamed.txt").read_bytes() == b"inner\n"
+        assert (await _post(client, "move", {"path": "notes.md", "target": "sub/docs/renamed.txt"})).status == 409
+        assert (await _post(client, "move", {"path": "notes.md", "target": ".git/notes.md"})).status == 403
+        assert (await _post(client, "move", {"path": ".git/hooks/pre-commit", "target": "pre-commit"})).status == 403
+        assert (await _post(client, "move", {"path": "", "target": "elsewhere"})).status == 403
+        assert (await _post(client, "move", {"path": "sub", "target": "sub/docs/sub"})).status == 400
+
+        deleted = await _post(client, "delete", {"path": "sub/docs"})
+        assert deleted.status == 200
+        trash = (await deleted.json())["trash"]
+        assert trash.startswith(".trash/") and trash.endswith("/sub/docs")
+        assert (workspace / trash / "renamed.txt").read_bytes() == b"inner\n"
+        assert not (workspace / "sub" / "docs").exists()
+        assert (workspace / "notes.md").read_bytes() == b"# notes\n"
+        # The root and everything in the trash are never deleted.
+        assert (await _post(client, "delete", {"path": ""})).status == 403
+        assert (await _post(client, "delete", {"path": ".trash"})).status == 403
+        assert (await _post(client, "delete", {"path": trash})).status == 403
+        assert (await _post(client, "delete", {"path": "missing.txt"})).status == 404
+    finally:
+        await client.close()
+
+
+@pytest.mark.parametrize("raw", [
+    "..",
+    "../outside",
+    "sub/../../outside",
+    "/etc/passwd",
+    "C:\\Windows",
+    "\\\\server\\share",
+    "~",
+])
+@pytest.mark.asyncio
+async def test_actions_reject_paths_outside_the_workspace(tmp_path: Path, raw: str) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.txt").write_bytes(b"secret\n")
+    workspace = _workspace(tmp_path)
+    client = await _upload_client(_gateway(workspace, actions=_ACTIONS_ON))
+    try:
+        for action, body in (
+            ("move", {"path": raw, "target": "moved.txt"}),
+            ("move", {"path": "notes.md", "target": raw}),
+            ("delete", {"path": raw}),
+            ("content", {"path": raw, "content": "x", "version": "v"}),
+        ):
+            assert (await _post(client, action, body)).status == 403, (action, body)
+        assert (workspace / "notes.md").read_bytes() == b"# notes\n"
+        assert (outside / "secret.txt").read_bytes() == b"secret\n"
+    finally:
+        await client.close()
+
+
+@pytest.mark.asyncio
+async def test_actions_never_cross_a_link(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.txt").write_bytes(b"secret\n")
+    _link_directory(workspace / "escape", outside)
+    _link_directory(workspace / "alias", workspace / "sub")
+    file_link = workspace / "escape.txt"
+    try:
+        file_link.symlink_to(outside / "secret.txt")
+    except (OSError, NotImplementedError):  # pragma: no cover - host without link support
+        file_link = None
+    gateway = _gateway(workspace, actions=_ACTIONS_ON)
+    client = await _upload_client(gateway)
+    try:
+        attempts = [
+            ("move", {"path": "escape/secret.txt", "target": "stolen.txt"}),
+            ("move", {"path": "notes.md", "target": "escape/notes.md"}),
+            ("move", {"path": "alias/inner.txt", "target": "inner.txt"}),
+            ("delete", {"path": "escape/secret.txt"}),
+            ("delete", {"path": "alias"}),
+            ("content", {"path": "escape/secret.txt", "content": "x", "version": "v"}),
+            ("mkdir", {"path": "escape", "name": "new"}),
+        ]
+        if file_link is not None:
+            attempts.append(("content", {"path": "escape.txt", "content": "x", "version": "v"}))
+            attempts.append(("delete", {"path": "escape.txt"}))
+        for action, body in attempts:
+            assert (await _post(client, action, body)).status == 403, (action, body)
+        assert _content(gateway, "path=escape/secret.txt").status_code == 403
+        assert (outside / "secret.txt").read_bytes() == b"secret\n"
+        assert (workspace / "notes.md").read_bytes() == b"# notes\n"
+        assert (workspace / "sub" / "inner.txt").exists()
+        assert not (workspace / ".trash").exists()
+    finally:
+        await client.close()
+
+
+@pytest.mark.asyncio
+async def test_edit_saves_the_opened_version_and_refuses_a_conflict(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    gateway = _gateway(workspace, actions={"editText": True})
+    opened = _payload(_content(gateway, "path=notes.md"))
+    assert opened["path"] == "notes.md"
+    assert opened["content"] == "# notes\n"
+    assert opened["size"] == len(b"# notes\n")
+    client = await _upload_client(gateway)
+    try:
+        saved = await _post(
+            client, "content", {"path": "notes.md", "content": "# edited\n", "version": opened["version"]},
+        )
+        assert saved.status == 200
+        assert (workspace / "notes.md").read_bytes() == b"# edited\n"
+
+        # The file changed since it was opened: the stale version is refused.
+        (workspace / "notes.md").write_bytes(b"# changed elsewhere\n")
+        conflict = await _post(
+            client, "content", {"path": "notes.md", "content": "# late\n", "version": opened["version"]},
+        )
+        assert conflict.status == 409
+        assert (await conflict.json())["error"] == "the file changed since it was opened"
+        assert (workspace / "notes.md").read_bytes() == b"# changed elsewhere\n"
+
+        assert (await _post(client, "content", {"path": "notes.md", "content": "x"})).status == 400
+        assert (await _post(client, "content", {"path": "sub", "content": "x", "version": "v"})).status == 404
+        # The same content saved again is accepted with the current version.
+        again = _payload(_content(gateway, "path=notes.md"))
+        unchanged = await _post(
+            client, "content",
+            {"path": "notes.md", "content": "# changed elsewhere\n", "version": again["version"]},
+        )
+        assert unchanged.status == 200
+    finally:
+        await client.close()
+
+
+def test_edit_refuses_binary_and_oversized_files(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    (workspace / "blob.bin").write_bytes(b"\x00\x01\x02")
+    (workspace / "latin.txt").write_bytes(b"caf\xe9\n")
+    with (workspace / "big.txt").open("wb") as handle:
+        handle.truncate(MAX_EDIT_BYTES + 1)
+    gateway = _gateway(workspace, actions={"editText": True})
+
+    assert _content(gateway, "path=blob.bin").status_code == 415
+    assert _content(gateway, "path=latin.txt").status_code == 415
+    assert _content(gateway, "path=big.txt").status_code == 413
+    assert _content(gateway, "path=sub").status_code == 404
+    assert _content(gateway, "path=missing.txt").status_code == 404
+    assert _content(gateway, "path=crlf.txt").status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_overwrite_needs_the_flag_and_replaces_only_a_file(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    client = await _upload_client(_gateway(workspace, actions={"overwriteUploads": True}))
+    headers = {**_UPLOAD_HEADERS, "X-File-Name": "notes.md"}
+    try:
+        refused = await client.post(_UPLOAD_PATH, data=b"replacement", headers=headers)
+        assert refused.status == 409
+        assert (workspace / "notes.md").read_bytes() == b"# notes\n"
+
+        replaced = await client.post(f"{_UPLOAD_PATH}?overwrite=1", data=b"replacement", headers=headers)
+        assert replaced.status == 201
+        assert await replaced.json() == {"name": "notes.md", "path": "notes.md", "size": 11}
+        assert (workspace / "notes.md").read_bytes() == b"replacement"
+        assert not list(workspace.glob(".upload-*.tmp"))
+
+        folder = await client.post(
+            f"{_UPLOAD_PATH}?overwrite=1", data=b"x",
+            headers={**_UPLOAD_HEADERS, "X-File-Name": "sub"},
+        )
+        assert folder.status == 409
+        assert (workspace / "sub").is_dir()
+    finally:
+        await client.close()
+
+
+@pytest.mark.asyncio
+async def test_overwrite_never_follows_a_link(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.txt").write_bytes(b"secret\n")
+    file_link = workspace / "escape.txt"
+    try:
+        file_link.symlink_to(outside / "secret.txt")
+    except (OSError, NotImplementedError):  # pragma: no cover - host without link support
+        pytest.skip("file links are unavailable")
+    client = await _upload_client(_gateway(workspace, actions={"overwriteUploads": True}))
+    try:
+        response = await client.post(
+            f"{_UPLOAD_PATH}?overwrite=1", data=b"replacement",
+            headers={**_UPLOAD_HEADERS, "X-File-Name": "escape.txt"},
+        )
+        assert response.status == 403
+        assert (outside / "secret.txt").read_bytes() == b"secret\n"
+    finally:
+        await client.close()
+
+
+def _swap_during_call(
+    monkeypatch: pytest.MonkeyPatch,
+    victim: Path,
+    outside: Path,
+    call: str,
+    *,
+    mirror: bool = False,
+) -> Path:
+    """Run one filesystem call with *victim* replaced by a link to *outside*.
+
+    The real folder is back in place when the call returns, so a lookup of the
+    same path afterwards sees the innocent folder again: the state that a
+    check made after the mutation has to recognise as an escape.
+    """
+    real_call = getattr(os, call)
+    real_rename = os.rename
+    moved = victim.with_name(f"{victim.name}.original")
+
+    def patched(*args: Any, **kwargs: Any) -> Any:
+        real_rename(victim, moved)
+        _link_directory(victim, outside)
+        try:
+            if mirror:
+                # The caller keeps the link target in step with the real tree.
+                Path(args[1]).parent.mkdir(parents=True, exist_ok=True)
+            return real_call(*args, **kwargs)
+        finally:
+            try:
+                os.unlink(victim)
+            except OSError:
+                os.rmdir(victim)
+            real_rename(moved, victim)
+
+    monkeypatch.setattr(os, call, patched)
+    return moved
+
+
+@pytest.mark.asyncio
+async def test_edit_refuses_hidden_files_and_folders(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    (workspace / ".git" / "hooks").mkdir(parents=True)
+    (workspace / ".git" / "config").write_bytes(b"[core]\n")
+    (workspace / ".git" / "hooks" / "pre-commit").write_bytes(b"hook\n")
+    gateway = _gateway(workspace, actions={"editText": True})
+    client = await _upload_client(gateway)
+    try:
+        for path in (".git/config", ".git/hooks/pre-commit", ".secret"):
+            assert _content(gateway, f"path={path}").status_code == 403, path
+            response = await _post(client, "content", {"path": path, "content": "x", "version": "v"})
+            assert response.status == 403, path
+        assert (workspace / ".git" / "config").read_bytes() == b"[core]\n"
+        assert (workspace / ".git" / "hooks" / "pre-commit").read_bytes() == b"hook\n"
+        assert (workspace / ".secret").read_bytes() == b"hidden\n"
+    finally:
+        await client.close()
+
+
+@pytest.mark.asyncio
+async def test_move_never_takes_a_hidden_entry_out_of_its_place(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    (workspace / ".git" / "hooks").mkdir(parents=True)
+    (workspace / ".git" / "hooks" / "pre-commit").write_bytes(b"hook\n")
+    (workspace / ".trash" / "20260101T000000000000Z").mkdir(parents=True)
+    (workspace / ".trash" / "20260101T000000000000Z" / "old.txt").write_bytes(b"old\n")
+    client = await _upload_client(_gateway(workspace, actions=_ACTIONS_ON))
+    try:
+        for source, target in (
+            (".trash", "trash"),
+            (".git", "git"),
+            (".secret", "secret.txt"),
+            (".git/hooks/pre-commit", "pre-commit"),
+            ("notes.md", ".trash/notes.md"),
+            ("notes.md", ".git/notes.md"),
+        ):
+            response = await _post(client, "move", {"path": source, "target": target})
+            assert response.status == 403, (source, target)
+        # A hidden target name is refused as an invalid name before it is used.
+        hidden_name = await _post(client, "move", {"path": "notes.md", "target": ".hidden-notes"})
+        assert hidden_name.status == 400
+        assert (workspace / ".git").is_dir()
+        assert (workspace / ".trash").is_dir()
+        assert (workspace / ".git" / "hooks" / "pre-commit").read_bytes() == b"hook\n"
+        assert (workspace / ".trash" / "20260101T000000000000Z" / "old.txt").read_bytes() == b"old\n"
+        assert (workspace / ".secret").read_bytes() == b"hidden\n"
+        assert (workspace / "notes.md").read_bytes() == b"# notes\n"
+    finally:
+        await client.close()
+
+
+@pytest.mark.asyncio
+async def test_actions_refuse_a_folder_swapped_for_a_link_around_the_call(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    workspace = _workspace(tmp_path)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    client = await _upload_client(_gateway(workspace, actions=_ACTIONS_ON))
+    try:
+        # A rename that runs through a link leaves nothing at the target path.
+        _swap_during_call(monkeypatch, workspace / "sub", outside, "rename")
+        moved = await _post(client, "move", {"path": "notes.md", "target": "sub/renamed.md"})
+        assert moved.status == 403
+        assert not (workspace / "sub" / "renamed.md").exists()
+        monkeypatch.undo()
+
+        # A folder created through a link is not at the path that was asked for.
+        _swap_during_call(monkeypatch, workspace / "sub", outside, "mkdir")
+        created = await _post(client, "mkdir", {"path": "sub", "name": "docs"})
+        assert created.status == 403
+        assert not (workspace / "sub" / "docs").exists()
+        monkeypatch.undo()
+
+        # A deletion that ran through a link is not in the trash it reports.
+        _swap_during_call(monkeypatch, workspace / ".trash", outside, "rename", mirror=True)
+        deleted = await _post(client, "delete", {"path": "notes.md"})
+        assert deleted.status == 403
+        assert not list((workspace / ".trash").rglob("notes.md"))
+    finally:
+        await client.close()
+
+
+@pytest.mark.asyncio
+async def test_edit_replaces_the_file_only_when_the_whole_save_succeeds(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    workspace = _workspace(tmp_path)
+    gateway = _gateway(workspace, actions={"editText": True})
+    opened = _payload(_content(gateway, "path=notes.md"))
+    before = os.stat(workspace / "notes.md")
+    client = await _upload_client(gateway)
+    try:
+        # A failure while the new text is written leaves the file as it was.
+        real_fsync = os.fsync
+
+        def failing_fsync(fd: int) -> None:
+            raise OSError("no space left on device")
+
+        monkeypatch.setattr(os, "fsync", failing_fsync)
+        failed = await _post(
+            client, "content",
+            {"path": "notes.md", "content": "# edited\n", "version": opened["version"]},
+        )
+        assert failed.status == 400
+        assert (workspace / "notes.md").read_bytes() == b"# notes\n"
+        assert not list(workspace.glob(".edit-*.tmp"))
+        monkeypatch.setattr(os, "fsync", real_fsync)
+
+        # A save that completes replaces the file instead of rewriting it in place.
+        saved = await _post(
+            client, "content",
+            {"path": "notes.md", "content": "# edited\n", "version": opened["version"]},
+        )
+        assert saved.status == 200
+        assert (workspace / "notes.md").read_bytes() == b"# edited\n"
+        assert not list(workspace.glob(".edit-*.tmp"))
+        after = os.stat(workspace / "notes.md")
+        if before.st_ino:
+            assert (after.st_dev, after.st_ino) != (before.st_dev, before.st_ino)
+    finally:
+        await client.close()
+
+
+@pytest.mark.asyncio
+async def test_edit_rechecks_the_version_before_it_replaces_the_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    workspace = _workspace(tmp_path)
+    gateway = _gateway(workspace, actions={"editText": True})
+    opened = _payload(_content(gateway, "path=notes.md"))
+    client = await _upload_client(gateway)
+    try:
+        real_fsync = os.fsync
+
+        def racing_fsync(fd: int) -> None:
+            real_fsync(fd)
+            # Another writer saves the file while this save is still in flight.
+            (workspace / "notes.md").write_bytes(b"# saved elsewhere\n")
+
+        monkeypatch.setattr(os, "fsync", racing_fsync)
+        response = await _post(
+            client, "content",
+            {"path": "notes.md", "content": "# mine\n", "version": opened["version"]},
+        )
+        assert response.status == 409
+        assert (workspace / "notes.md").read_bytes() == b"# saved elsewhere\n"
+        assert not list(workspace.glob(".edit-*.tmp"))
+    finally:
+        await client.close()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="case-insensitive paths are Windows-only")
+@pytest.mark.asyncio
+async def test_delete_refuses_the_trash_whatever_its_case(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    bucket = workspace / ".trash" / "20260101T000000000000Z"
+    bucket.mkdir(parents=True)
+    (bucket / "notes.md").write_bytes(b"# notes\n")
+    client = await _upload_client(_gateway(workspace, actions=_ACTIONS_ON))
+    try:
+        for path in (".TRASH", ".Trash", ".TRASH/20260101T000000000000Z/notes.md"):
+            response = await _post(client, "delete", {"path": path})
+            assert response.status == 403, path
+        assert (bucket / "notes.md").read_bytes() == b"# notes\n"
     finally:
         await client.close()

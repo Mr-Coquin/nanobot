@@ -40,6 +40,12 @@ INTERNAL_CHANNEL_FIELDS = {
     "whatsapp": {"databasePath", "lidMappings"},
     "websocket": {
         "allowFrom",
+        # Edited in Settings -> Capabilities, not in the channel setup form.
+        "filesActions.createFolders",
+        "filesActions.delete",
+        "filesActions.editText",
+        "filesActions.overwriteUploads",
+        "filesActions.renameMove",
         "host",
         "maxMessageBytes",
         "path",

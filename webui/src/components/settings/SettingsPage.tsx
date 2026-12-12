@@ -16,6 +16,7 @@ import { SettingsSectionSkeleton } from "@/components/settings/shared/SettingsSe
 import { SkillsCatalogPage, useSkillsCatalogSearch } from "@/components/settings/SkillsCatalogSettings";
 import { CatalogSearch, CatalogSectionTransitionContext } from "@/components/settings/shared/CatalogToolbar";
 import { ImageGenerationSettings } from "@/components/settings/capabilities/ImageGenerationSettings";
+import { FileActionsSettings } from "@/components/settings/capabilities/FileActionsSettings";
 import { AdvancedSettings } from "@/components/settings/capabilities/SecuritySettings";
 import { TranscriptionSettings } from "@/components/settings/capabilities/TranscriptionSettings";
 import { WebSettings } from "@/components/settings/capabilities/WebSettings";
@@ -148,6 +149,7 @@ export function SettingsPage({
     closeProviderOAuthFlow,
     error,
     featureCatalog,
+    fileActionsDirty,
     hostEngineApplying,
     imageGenerationDirty,
     loading,
@@ -203,6 +205,7 @@ export function SettingsPage({
     ["runtime", [controller.runtimeConfigState.editOwner("runtime")]],
     ["advanced", [controller.safetyEdits, controller.runtimeConfigState.editOwner("advanced")]],
     ["capabilities", [
+      controller.fileActionsEdits,
       controller.imageEdits,
       controller.transcriptionEdits,
       controller.webEdits,
@@ -397,6 +400,15 @@ export function SettingsPage({
               enabled={state.value("agents.defaults.dream.enabled") === true}
               disabled={restartInProgress || state.saving === "memory" || !settings.runtime_config} error={state.errors.memory}
               onChange={(enabled) => toggleRuntime("agents.defaults.dream.enabled", enabled)} />
+            <FileActionsSettings
+              editCompletion={controller.fileActionsEdits}
+              error={capabilityState.capabilityErrors.files}
+              form={capabilityState.fileActionsForm}
+              dirty={fileActionsDirty}
+              saving={capabilityState.fileActionsSaving}
+              onChangeForm={capabilityState.setFileActionsForm}
+              onSave={capabilityActions.saveFileActionsSettings}
+            />
             {!settings.runtime_config ? <p className="settings-list-inset text-[13px] text-muted-foreground">{t("settings.runtimeConfig.unavailable")}</p> : null}
           </section>
         );
