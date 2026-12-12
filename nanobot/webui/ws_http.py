@@ -150,6 +150,13 @@ from nanobot.webui.transcript import (
     webui_transcript_revision,
 )
 from nanobot.webui.workspace_browser import browse_workspace_directories, workspace_locations
+from nanobot.webui.workspace_files import (
+    WorkspaceFilesError,
+    attachment_disposition,
+    read_workspace_file,
+    workspace_files_listing,
+    workspace_files_search,
+)
 from nanobot.webui.workspaces import WebUIWorkspaceController
 
 _SLOW_WEBUI_HTTP_LOG_MS = 1_000
@@ -223,6 +230,9 @@ _SESSION_TRACE_DETAIL_RE = re.compile(r"^/api/sessions/([^/]+)/webui-thread/trac
 _SESSION_WEBUI_THREAD_RE = re.compile(r"^/api/sessions/([^/]+)/webui-thread$")
 _SESSION_CONTEXT_RE = re.compile(r"^/api/sessions/([^/]+)/context$")
 _SESSION_FILE_PREVIEW_RE = re.compile(r"^/api/sessions/([^/]+)/file-preview$")
+_SESSION_FILES_RE = re.compile(r"^/api/sessions/([^/]+)/files$")
+_SESSION_FILES_SEARCH_RE = re.compile(r"^/api/sessions/([^/]+)/files/search$")
+_SESSION_FILE_DOWNLOAD_RE = re.compile(r"^/api/sessions/([^/]+)/files/download$")
 _SESSION_AUTOMATIONS_RE = re.compile(r"^/api/sessions/([^/]+)/automations$")
 _SESSION_SUBAGENT_THREAD_RE = re.compile(r"^/api/sessions/([^/]+)/subagents/([^/]+)/webui-thread$")
 _SESSION_SUBAGENTS_RE = re.compile(r"^/api/sessions/([^/]+)/subagents$")
@@ -859,6 +869,18 @@ class GatewayHTTPHandler:
         if m:
             return await asyncio.to_thread(self._handle_file_preview, request, m.group(1))
 
+        m = _SESSION_FILES_RE.match(got)
+        if m:
+            return await asyncio.to_thread(self._handle_workspace_files, request, m.group(1))
+
+        m = _SESSION_FILES_SEARCH_RE.match(got)
+        if m:
+            return await asyncio.to_thread(self._handle_workspace_files_search, request, m.group(1))
+
+        m = _SESSION_FILE_DOWNLOAD_RE.match(got)
+        if m:
+            return await asyncio.to_thread(self._handle_workspace_file_download, request, m.group(1))
+
         m = _SESSION_AUTOMATIONS_RE.match(got)
         if m:
             return await asyncio.to_thread(self._handle_session_automations, request, m.group(1))
@@ -1397,6 +1419,66 @@ class GatewayHTTPHandler:
             payload,
             accept_encoding=_combined_list_header(request.headers, "Accept-Encoding"),
             extra_headers=_NO_STORE_HEADERS,
+        )
+
+    def _handle_workspace_files(self, request: WsRequest, key: str) -> Response:
+        decoded_key = self._authorize_websocket_session(request, key)
+        if isinstance(decoded_key, Response):
+            return decoded_key
+        query = _parse_query(request.path)
+        try:
+            scope = self.workspaces.scope_for_session_key(decoded_key)
+            payload = workspace_files_listing(
+                _query_first(query, "path") or "",
+                scope=scope,
+                show_hidden=_query_first(query, "hidden") == "1",
+            )
+        except WorkspaceFilesError as e:
+            return _http_error(e.status, e.message)
+        return _http_json_response(
+            payload,
+            accept_encoding=_combined_list_header(request.headers, "Accept-Encoding"),
+            extra_headers=_NO_STORE_HEADERS,
+        )
+
+    def _handle_workspace_files_search(self, request: WsRequest, key: str) -> Response:
+        decoded_key = self._authorize_websocket_session(request, key)
+        if isinstance(decoded_key, Response):
+            return decoded_key
+        query = _parse_query(request.path)
+        try:
+            scope = self.workspaces.scope_for_session_key(decoded_key)
+            payload = workspace_files_search(
+                _query_first(query, "path") or "",
+                scope=scope,
+                query=_query_first(query, "q") or "",
+                show_hidden=_query_first(query, "hidden") == "1",
+            )
+        except WorkspaceFilesError as e:
+            return _http_error(e.status, e.message)
+        return _http_json_response(
+            payload,
+            accept_encoding=_combined_list_header(request.headers, "Accept-Encoding"),
+            extra_headers=_NO_STORE_HEADERS,
+        )
+
+    def _handle_workspace_file_download(self, request: WsRequest, key: str) -> Response:
+        decoded_key = self._authorize_websocket_session(request, key)
+        if isinstance(decoded_key, Response):
+            return decoded_key
+        try:
+            scope = self.workspaces.scope_for_session_key(decoded_key)
+            name, body = read_workspace_file(_query_first(_parse_query(request.path), "path"), scope=scope)
+        except WorkspaceFilesError as e:
+            return _http_error(e.status, e.message)
+        return _http_response(
+            body,
+            content_type="application/octet-stream",
+            extra_headers=[
+                ("Content-Disposition", attachment_disposition(name)),
+                ("X-Content-Type-Options", "nosniff"),
+                ("Cache-Control", "no-store"),
+            ],
         )
 
     def _handle_session_automations(self, request: WsRequest, key: str) -> Response:

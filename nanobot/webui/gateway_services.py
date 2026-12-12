@@ -24,6 +24,7 @@ from nanobot.webui.session_search import SESSION_SEARCH_PATH, SessionSearchHTTP
 from nanobot.webui.settings_services import WebUISettingsServices
 from nanobot.webui.temporary_chats import WebUITemporaryChats
 from nanobot.webui.transcript import WebUITranscriptRecorder
+from nanobot.webui.workspace_files_http import WorkspaceFilesHTTP
 from nanobot.webui.workspaces import WebUIWorkspaceController
 from nanobot.webui.ws_http import GatewayHTTPHandler
 
@@ -53,6 +54,7 @@ class GatewayServices:
     tokens: GatewayTokenStore
     media: WebUIMediaGateway
     uploads: AttachmentHTTP
+    files: WorkspaceFilesHTTP
     link_previews: LinkPreviewHTTP
     session_search: SessionSearchHTTP
     ingress: WebUIIngressPolicy
@@ -68,6 +70,8 @@ class GatewayServices:
     enqueue_if_idle: EnqueueIfIdle | None = None
 
     async def handle_body_request(self, request: web.BaseRequest) -> web.StreamResponse:
+        if self.files.matches(request):
+            return await self.files.handle(request)
         if request.raw_path == SESSION_SEARCH_PATH:
             return await self.session_search.handle(request)
         if request.raw_path == LINK_PREVIEW_PATH:
@@ -197,6 +201,7 @@ def build_gateway_services(
         tokens=tokens,
         media=media,
         uploads=uploads,
+        files=WorkspaceFilesHTTP(tokens, config, workspaces, ingress.attachments),
         link_previews=LinkPreviewHTTP(tokens, config, resolve_link_preview_proxy),
         session_search=SessionSearchHTTP(tokens, config, session_manager),
         ingress=ingress,
