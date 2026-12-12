@@ -137,6 +137,47 @@ Selecting a project folder sets the working directory for files and shell comman
 
 Use the access control in the composer to choose between **Workspace only** (file and shell work stays inside the selected project, with narrow read-only access to skills and agent memory wiki) and **Full access** (when allowed by your gateway config). You can switch access mode while a topic is idle.
 
+### Files panel
+
+The folder button in the topic header opens the files of the topic's workspace (the default workspace when the topic has none). The panel shows names, sizes, and modification times, moves into folders and back up, and never goes above the workspace root. Hidden files and folders stay out of the list until you switch **Hidden files** on.
+
+Every file row has **Download**, which saves the file through the browser instead of opening it in the page, and **Open**, which shows the file in a viewer layered on top of the panel. Closing the viewer returns to the same folder, scroll position, and filter. **Upload** adds one or more files to the folder that is currently open.
+
+An `.html` or `.htm` file opens rendered, with a toggle between the rendered page and its source. The rendered page runs in an iframe with `sandbox=""` and a restrictive `Content-Security-Policy`, so it has no scripts, no access to the gateway origin, no forms, and no popups, and it loads no external resource. Files opened from a chat still open in the right-hand preview pane, as before.
+
+Names wrap to two lines and show in full on hover or focus, the dialog is wider on desktop, and the path bar shortens a deep path in the middle while showing the whole path on hover.
+
+The filter box narrows the open folder by name as you type. Switch **Search in subfolders** on to ask the gateway for a recursive name search under the open folder instead:
+
+- The search stays inside the workspace root and never follows a symbolic link or a junction.
+- It skips hidden entries unless **Hidden files** is on.
+- It returns at most 200 matches (`MAX_SEARCH_RESULTS` in `nanobot/webui/workspace_files.py`) and walks at most 20,000 entries (`MAX_SEARCH_SCANNED`), and says when the answer is cut.
+
+The panel is deliberately small:
+
+- Uploads never overwrite unless **Overwrite uploads** is switched on. A file that already has the same name is refused with a notice; with the switch on, the panel asks for confirmation and the upload carries an explicit `overwrite=1` flag.
+- An upload is limited to 6 MiB, the gateway's attachment limit (`AttachmentIngressLimits.max_file_bytes` in `nanobot/channels/websocket/attachment_policy.py`).
+- A download is sent as one body, so a file larger than 64 MiB (`MAX_DOWNLOAD_BYTES` in `nanobot/webui/workspace_files.py`) is refused as too large.
+- A folder lists at most 500 entries and says so when the list is cut.
+- Uploads into hidden folders (a folder whose name starts with `.`, such as `.git/hooks`) are refused, and the panel says that uploads are not available there.
+- Symbolic links and Windows junctions are never listed, and a listing or download that goes through one is refused on every platform.
+
+### Optional file actions
+
+The panel can offer five optional actions. Each one is a separate switch, and every switch is **off** by default, so a new install only lists, downloads, previews, and uploads files. Turn a switch on in **Settings → Capabilities → Files panel actions**. The switches are stored in the gateway configuration under `channels.websocket.filesActions` and apply to the next request, without a restart.
+
+| Switch | Action in the panel | What the gateway enforces |
+|---|---|---|
+| `createFolders` | **New folder** in the open folder | The name is sanitized like an upload name, and the folder is never created inside a hidden folder. |
+| `renameMove` | **Rename or move** in a row's **Actions** menu | Source and target stay inside the workspace root, never enter or leave a hidden folder, and the move is refused when the target already exists. Symbolic links and junctions are refused. |
+| `editText` | **Edit** in a row's **Actions** menu | Only text files up to 1 MiB (`MAX_EDIT_BYTES` in `nanobot/webui/workspace_files.py`). The editor sends the version it opened; when the file changed meanwhile the save is refused with a conflict and the editor stays open. **Save** writes the file, **Discard** closes without saving. |
+| `overwriteUploads` | An upload may replace an existing file | The panel asks for confirmation, and the upload must carry an explicit `overwrite=1`. A failed upload never damages the existing file. |
+| `delete` | **Delete** in a row's **Actions** menu | The panel asks for confirmation. Nothing is removed permanently: the item moves to `.trash/<UTC timestamp>/<original relative path>` inside the workspace root, and a folder moves as a whole. |
+
+The switches are a security boundary, not a display option: the gateway reads the saved configuration on every request and answers `403` for an action that is off, including a request sent by hand. The listing reports which actions are enabled, so the panel shows a button only for those.
+
+The workspace root, the `.trash` folder, and everything inside it cannot be deleted through the panel. **`.trash` is never emptied automatically**; remove its contents yourself when you no longer need them.
+
 ## Activity, Previews, and Subtasks
 
 ### Activity and context usage
@@ -157,6 +198,8 @@ When a conversation grows long, nanobot summarizes earlier turns while keeping y
 In a streaming reply, a Mermaid block shows source until its closing fence arrives. The visible diagram then renders while the rest of the reply continues. If the renderer fails to load, a retry icon appears next to Copy. Hover over it or focus it to read the error, or click it to render the diagram again without refreshing the chat.
 
 File edits show the path and changed line counts. Change **Settings → Appearance → Edit preview** between **Summary**, inline **Diff**, and **Collapsed diff**. Click any filename to open a read-only preview tab (text previews up to 384 KiB; PNG/JPEG/GIF/WebP images up to 8 MiB; Markdown renders with a **Source** toggle; Mermaid diagrams render automatically). Right-click a file reference or tab to copy its path.
+
+Closing the preview pane hides it and keeps its tabs: a button in the topic header then brings the pane back on the tab that was on screen. Closing a tab removes that file, so closing the last one leaves nothing to reopen.
 
 ### Model failures
 
