@@ -351,7 +351,8 @@
   "previewTabs": {
     "title": "預覽",
     "closeTab": "關閉 {{name}}",
-    "closeAll": "關閉預覽欄"
+    "closeAll": "關閉預覽欄",
+    "reopen": "重新開啟預覽欄"
   },
   "starPrompt": {
     "footerAction": "給 nanobot 一顆 Star",

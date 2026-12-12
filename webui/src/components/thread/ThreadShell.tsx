@@ -33,6 +33,9 @@ import { ComposerDraftStore, mergeDraftQuotes, type ComposerDraft, type DraftQuo
 import type { QuoteSelection } from "./AssistantSelectionAction";
 import { QuoteHighlights, revealQuote } from "./quote-ranges";
 import { ThreadComposer } from "@/components/thread/ThreadComposer";
+import { Button } from "@/components/ui/button";
+import { HoverHint } from "@/components/ui/tooltip";
+import { PanelRightOpen } from "@/icons";
 import { ShakeBox } from "@/components/ui/motion-primitives";
 import { useGatewayOfflineState } from "@/hooks/useGatewayOfflineState";
 import { ChatCreationCancelledError } from "@/lib/nanobot-client";
@@ -515,7 +518,7 @@ function ThreadShellContent({
   } | null>(null);
   const sandboxNotice = useSandboxNotice(client, chatId, webuiCapabilities.includes("webui.sandbox-settings.v1"));
   const [submittedViewportTurn, setSubmittedViewportTurn] = useState<{ chatId: string; turnId: string } | null>(null);
-  const { state: previewState, openFile, resolveFile, selectTab, closeTab, close: closePreview, setWidth: setFilePreviewWidth } =
+  const { state: previewState, openFile, resolveFile, selectTab, closeTab, close: closePreview, reopen: reopenPreview, setWidth: setFilePreviewWidth } =
     useFilePreviewState(previewSessionKey, filePreviewStore);
   const [contextSidebarOpen, setContextSidebarOpen] = useState(false);
   const [subagentSidebarOpen, setSubagentSidebarOpen] = useState(false);
@@ -1347,17 +1350,22 @@ function ThreadShellContent({
       throw error;
     }), [client, chatId]);
 
-  const handleCloseFilePreview = useCallback(() => {
-    if (!previewSessionKey || !previewState.activeId || filePreviewClosing) return;
+  const startPreviewClose = useCallback((state: FilePreviewState) => {
+    if (!previewSessionKey) return;
     cancelPreviewResize();
-    setClosingPreview({ key: previewSessionKey, state: previewState });
-    // Record the closed state immediately, even if navigation interrupts the animation.
-    closePreview();
+    setClosingPreview({ key: previewSessionKey, state });
     filePreviewCloseTimerRef.current = window.setTimeout(() => {
       filePreviewCloseTimerRef.current = null;
       setClosingPreview(null);
     }, FILE_PREVIEW_CLOSE_ANIMATION_MS);
-  }, [cancelPreviewResize, previewSessionKey, filePreviewClosing, previewState, closePreview]);
+  }, [cancelPreviewResize, previewSessionKey]);
+
+  const handleCloseFilePreview = useCallback(() => {
+    if (!previewSessionKey || !previewState.activeId || filePreviewClosing) return;
+    startPreviewClose(previewState);
+    // Record the hidden state immediately, even if navigation interrupts the animation.
+    closePreview();
+  }, [startPreviewClose, previewSessionKey, filePreviewClosing, previewState, closePreview]);
 
   const cancelPreviewClose = useCallback(() => {
     cancelPreviewResize();
@@ -1375,6 +1383,12 @@ function ThreadShellContent({
     cancelPreviewClose();
     openFile(path);
   }, [cancelPreviewClose, openFile]);
+
+  const handleReopenFilePreview = useCallback(() => {
+    setContextSidebarOpen(false);
+    cancelPreviewClose();
+    reopenPreview();
+  }, [cancelPreviewClose, reopenPreview]);
 
   const handleContextSidebarOpenChange = useCallback((open: boolean) => {
     if (open) {
@@ -1394,12 +1408,13 @@ function ThreadShellContent({
   }, [cancelPreviewClose, closePreview]);
 
   const handleClosePreviewTab = useCallback((id: string) => {
-    if (previewState.tabs.length === 1) handleCloseFilePreview();
-    else {
-      cancelPreviewResize();
-      closeTab(id);
-    }
-  }, [cancelPreviewResize, previewState.tabs.length, handleCloseFilePreview, closeTab]);
+    if (previewState.tabs.length === 1) {
+      // The last tab leaves the pane: animate it out, then drop the file itself.
+      if (filePreviewClosing) return;
+      startPreviewClose(previewState);
+    } else cancelPreviewResize();
+    closeTab(id);
+  }, [cancelPreviewResize, filePreviewClosing, previewState, startPreviewClose, closeTab]);
 
   // Markdown blocks can retain rendered links while their text is unchanged.
   // Keep their callback stable, but always act on the current pane/session state.
@@ -1682,6 +1697,22 @@ function ThreadShellContent({
   const filesAction = previewSessionKey ? (
     <FilesPanel key={previewSessionKey} sessionKey={previewSessionKey} token={token} />
   ) : undefined;
+  // Closing the pane keeps its files; offer them back while nothing else holds the sidebar.
+  const reopenPreviewAction = previewSessionKey && !previewOpen && !contextSidebarOpen && previewState.tabs.length > 0 ? (
+    <HoverHint content={t("previewTabs.reopen")} side="bottom">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label={t("previewTabs.reopen")}
+        data-testid="reopen-preview-pane"
+        onClick={handleReopenFilePreview}
+        className="host-no-drag h-8 w-8 shrink-0 rounded-control text-muted-foreground hover:text-foreground"
+      >
+        <PanelRightOpen className="h-4 w-4" aria-hidden />
+      </Button>
+    </HoverHint>
+  ) : undefined;
   const actionsPortaled = actionsPortalTarget !== undefined;
   const goalPortaled = goalPortalTarget !== undefined;
   const threadHeaderActions = (
@@ -1689,6 +1720,7 @@ function ThreadShellContent({
       sessionInfoAction={sessionInfoAction}
       promptNavigatorAction={promptNavigatorAction}
       filesAction={filesAction}
+      reopenPreviewAction={reopenPreviewAction}
       actions={headerActions}
       temporaryChatEnabled={temporaryChatEnabled}
       temporaryChatDisabled={booting || turnActive}
@@ -1712,6 +1744,7 @@ function ThreadShellContent({
       hideTitle={hideHeaderTitle}
       actions={actionsPortaled ? undefined : headerActions}
       filesAction={actionsPortaled ? undefined : filesAction}
+      reopenPreviewAction={actionsPortaled ? undefined : reopenPreviewAction}
       minimal={!session && !loading}
       promptNavigatorAction={actionsPortaled ? undefined : promptNavigatorAction}
       sessionInfoAction={actionsPortaled ? undefined : sessionInfoAction}

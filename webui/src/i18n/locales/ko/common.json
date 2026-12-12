@@ -351,7 +351,8 @@
   "previewTabs": {
     "title": "미리보기",
     "closeTab": "{{name}} 닫기",
-    "closeAll": "미리보기 패널 닫기"
+    "closeAll": "미리보기 패널 닫기",
+    "reopen": "미리보기 패널 다시 열기"
   },
   "starPrompt": {
     "footerAction": "nanobot에 스타 남기기",

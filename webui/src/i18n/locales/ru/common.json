@@ -351,7 +351,8 @@
   "previewTabs": {
     "title": "Предпросмотр",
     "closeTab": "Закрыть {{name}}",
-    "closeAll": "Закрыть панель предпросмотра"
+    "closeAll": "Закрыть панель предпросмотра",
+    "reopen": "Снова открыть панель предпросмотра"
   },
   "starPrompt": {
     "footerAction": "Поставить звезду nanobot на GitHub",

@@ -351,7 +351,8 @@
   "previewTabs": {
     "title": "Pratinjau",
     "closeTab": "Tutup {{name}}",
-    "closeAll": "Tutup panel pratinjau"
+    "closeAll": "Tutup panel pratinjau",
+    "reopen": "Buka kembali panel pratinjau"
   },
   "starPrompt": {
     "footerAction": "Beri bintang untuk nanobot",

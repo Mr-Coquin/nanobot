@@ -351,7 +351,8 @@
   "previewTabs": {
     "title": "Aperçu",
     "closeTab": "Fermer {{name}}",
-    "closeAll": "Fermer le panneau d’aperçu"
+    "closeAll": "Fermer le panneau d’aperçu",
+    "reopen": "Rouvrir le panneau d’aperçu"
   },
   "starPrompt": {
     "footerAction": "Ajouter une étoile à nanobot",

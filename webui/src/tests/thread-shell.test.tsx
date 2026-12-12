@@ -1641,6 +1641,52 @@ describe("ThreadShell", () => {
     }
   });
 
+  it("reopens a closed preview pane with its tabs from the header", async () => {
+    const client = makeClient();
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("websocket%3Areopen-preview/webui-thread")) {
+        return httpJson(transcriptFromSimpleMessages([{
+          role: "assistant",
+          content: "Compare [first](notes/first.md) with [second](notes/second.md).",
+        }]));
+      }
+      if (url.includes("file-preview?")) {
+        const path = new URL(url, "http://gateway.test").searchParams.get("path") ?? "";
+        if (url.includes("probe=1")) return Response.json({ available: true });
+        return Response.json({
+          path, display_path: path, project_path: "", size: 12,
+          language: "text", content: `contents of ${path}`, truncated: false,
+        });
+      }
+      return { ok: false, status: 404, json: async () => ({}) } as Response;
+    });
+    await preloadMarkdownText();
+    render(wrap(client, <ThreadShell session={session("reopen-preview")} title="Reopen" onToggleSidebar={() => {}} />));
+    const references = await screen.findAllByTestId("inline-file-path");
+    expect(references).toHaveLength(2);
+    await waitFor(() => expect(references[0]).toHaveAttribute("role", "button"));
+    expect(screen.queryByRole("button", { name: "Reopen preview pane" })).not.toBeInTheDocument();
+    fireEvent.click(references[0]);
+    fireEvent.click(screen.getAllByTestId("inline-file-path")[1]);
+    expect(await screen.findByTestId("preview-pane")).toBeInTheDocument();
+    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    expect(screen.getByRole("tab", { name: "second.md" })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Close preview pane" }));
+    await waitFor(() => expect(screen.queryByTestId("preview-pane")).not.toBeInTheDocument());
+    fireEvent.click(await screen.findByRole("button", { name: "Reopen preview pane" }));
+    expect(await screen.findByTestId("preview-pane")).toBeInTheDocument();
+    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    expect(screen.getByRole("tab", { name: "second.md" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByRole("button", { name: "Reopen preview pane" })).not.toBeInTheDocument();
+    // Closing a tab removes that file, so the last one leaves nothing to reopen.
+    fireEvent.click(screen.getByRole("button", { name: "Close second.md" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close first.md" }));
+    await waitFor(() => expect(screen.queryByTestId("preview-pane")).not.toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: "Reopen preview pane" })).not.toBeInTheDocument();
+    await resetThreadSubtest();
+  });
+
   it("allows copying an automation reply before turn_end, keeps title static, and waits for parent settings with failure retry", async () => {
     {
       const client = makeClient();

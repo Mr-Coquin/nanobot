@@ -10,9 +10,11 @@ export interface FilePreviewState {
   tabs: PreviewTab[];
   activeId: string | null;
   width: number;
+  /** The tab a hidden pane brings back; null while the pane is on screen. */
+  hiddenId: string | null;
 }
 
-const EMPTY_PREVIEW: FilePreviewState = { tabs: [], activeId: null, width: 544 };
+const EMPTY_PREVIEW: FilePreviewState = { tabs: [], activeId: null, width: 544, hiddenId: null };
 
 /** App-lifetime view state only. Never stores file contents or writes to browser storage. */
 export class FilePreviewStore {
@@ -31,7 +33,8 @@ export class FilePreviewStore {
   update(key: string, patch: Partial<FilePreviewState>) {
     const previous = this.get(key);
     const next = { ...previous, ...patch };
-    if (previous.tabs === next.tabs && previous.width === next.width && previous.activeId === next.activeId) return;
+    if (previous.tabs === next.tabs && previous.width === next.width
+      && previous.activeId === next.activeId && previous.hiddenId === next.hiddenId) return;
     this.states.set(key, next);
     this.listeners.forEach((listener) => listener());
   }
@@ -41,7 +44,7 @@ export class FilePreviewStore {
     const id = `file:${value}`;
     const tabs = previous.tabs.some((tab) => tab.id === id)
       ? previous.tabs : [...previous.tabs, { id, value }];
-    this.update(key, { tabs, activeId: id });
+    this.update(key, { tabs, activeId: id, hiddenId: null });
   }
 
   /** Reconcile aliases only after the gateway has resolved and authorized the file. */
@@ -59,7 +62,7 @@ export class FilePreviewStore {
   }
 
   select(key: string, id: string) {
-    if (this.get(key).tabs.some((tab) => tab.id === id)) this.update(key, { activeId: id });
+    if (this.get(key).tabs.some((tab) => tab.id === id)) this.update(key, { activeId: id, hiddenId: null });
   }
 
   closeTab(key: string, id: string) {
@@ -69,11 +72,23 @@ export class FilePreviewStore {
     const tabs = previous.tabs.filter((tab) => tab.id !== id);
     const activeId = previous.activeId === id
       ? (tabs[Math.min(index, tabs.length - 1)]?.id ?? null) : previous.activeId;
-    this.update(key, { tabs, activeId });
+    this.update(key, { tabs, activeId, hiddenId: previous.hiddenId === id ? null : previous.hiddenId });
   }
 
+  /** Hide the pane but keep its files, so the user can bring them back. */
   close(key: string) {
-    this.update(key, { tabs: [], activeId: null });
+    const previous = this.get(key);
+    this.update(key, { activeId: null, hiddenId: previous.activeId ?? previous.hiddenId });
+  }
+
+  /** Show the hidden pane again on the tab that was on screen when it was closed. */
+  reopen(key: string) {
+    const previous = this.get(key);
+    const id = previous.hiddenId && previous.tabs.some((tab) => tab.id === previous.hiddenId)
+      ? previous.hiddenId
+      : previous.tabs[previous.tabs.length - 1]?.id ?? null;
+    if (!id) return;
+    this.update(key, { activeId: id, hiddenId: null });
   }
 
   delete(key: string) {
@@ -109,5 +124,8 @@ export function useFilePreviewState(key: string | null, sharedStore?: FilePrevie
   const close = useCallback(() => {
     if (key) store.close(key);
   }, [key, store]);
-  return { state, openFile, resolveFile, selectTab, closeTab, close, setWidth };
+  const reopen = useCallback(() => {
+    if (key) store.reopen(key);
+  }, [key, store]);
+  return { state, openFile, resolveFile, selectTab, closeTab, close, reopen, setWidth };
 }

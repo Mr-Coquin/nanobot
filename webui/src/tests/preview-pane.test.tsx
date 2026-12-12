@@ -49,13 +49,41 @@ describe("preview tabs", () => {
     expect(store.get("b").tabs).toHaveLength(1);
     store.open("a", "chart.png");
     store.close("a");
-    expect(store.get("a")).toMatchObject({ tabs: [], activeId: null, width: 620 });
+    expect(store.get("a")).toMatchObject({ activeId: null, hiddenId: "file:chart.png", width: 620 });
+    store.reopen("a");
+    expect(store.get("a")).toMatchObject({ activeId: "file:chart.png", hiddenId: null });
     store.delete("b");
     store.clear();
     expect(store.get("a").tabs).toEqual([]);
     expect(store.get("b").tabs).toEqual([]);
     expect(storage).not.toHaveBeenCalled();
     storage.mockRestore();
+  });
+
+  it("hides the pane on close and brings its tabs back on the tab that was on screen", () => {
+    const store = new FilePreviewStore();
+    store.open("a", "chart.png");
+    store.open("a", "index.html");
+    store.close("a");
+    expect(store.get("a").tabs.map(tab => tab.value)).toEqual(["chart.png", "index.html"]);
+    expect(store.get("a")).toMatchObject({ activeId: null, hiddenId: "file:index.html" });
+    store.reopen("a");
+    expect(store.get("a")).toMatchObject({ activeId: "file:index.html", hiddenId: null });
+    store.close("a");
+    store.close("a");
+    expect(store.get("a")).toMatchObject({ activeId: null, hiddenId: "file:index.html" });
+    store.closeTab("a", "file:index.html");
+    expect(store.get("a")).toMatchObject({ activeId: null, hiddenId: null });
+    store.reopen("a");
+    expect(store.get("a")).toMatchObject({ activeId: "file:chart.png", hiddenId: null });
+    store.close("a");
+    store.open("a", "data.json");
+    expect(store.get("a")).toMatchObject({ activeId: "file:data.json", hiddenId: null });
+    store.close("a");
+    store.select("a", "file:chart.png");
+    expect(store.get("a")).toMatchObject({ activeId: "file:chart.png", hiddenId: null });
+    store.reopen("b");
+    expect(store.get("b")).toEqual({ tabs: [], activeId: null, width: 544, hiddenId: null });
   });
 
   it("keeps one shell, supports keyboard tabs and close buttons, and never reloads the same tab", async () => {

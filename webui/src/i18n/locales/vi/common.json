@@ -351,7 +351,8 @@
   "previewTabs": {
     "title": "Xem trước",
     "closeTab": "Đóng {{name}}",
-    "closeAll": "Đóng khung xem trước"
+    "closeAll": "Đóng khung xem trước",
+    "reopen": "Mở lại khung xem trước"
   },
   "starPrompt": {
     "footerAction": "Tặng nanobot một sao",

@@ -18,6 +18,7 @@ const controlsClassName = cn(
 export interface ThreadHeaderActionsProps {
   actions?: ReactNode;
   filesAction?: ReactNode;
+  reopenPreviewAction?: ReactNode;
   promptNavigatorAction?: ReactNode;
   sessionInfoAction?: ReactNode;
   temporaryChatEnabled?: boolean;
@@ -28,6 +29,7 @@ export interface ThreadHeaderActionsProps {
 export function ThreadHeaderActions({
   actions,
   filesAction,
+  reopenPreviewAction,
   promptNavigatorAction,
   sessionInfoAction,
   temporaryChatEnabled = false,
@@ -41,6 +43,7 @@ export function ThreadHeaderActions({
       {sessionInfoAction}
       {promptNavigatorAction}
       {filesAction}
+      {reopenPreviewAction}
       {actions}
       {onTemporaryChatEnabledChange ? (
         <HoverHint content={t("temporaryChat.title")} side="bottom">
@@ -101,6 +104,7 @@ export function ThreadHeader({
   hideTitle = false,
   actions,
   filesAction,
+  reopenPreviewAction,
   minimal = false,
   promptNavigatorAction,
   sessionInfoAction,
@@ -168,6 +172,7 @@ export function ThreadHeader({
           sessionInfoAction={sessionInfoAction}
           promptNavigatorAction={promptNavigatorAction}
           filesAction={filesAction}
+          reopenPreviewAction={reopenPreviewAction}
           actions={actions}
           temporaryChatEnabled={temporaryChatEnabled}
           temporaryChatDisabled={temporaryChatDisabled}

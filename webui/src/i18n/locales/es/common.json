@@ -351,7 +351,8 @@
   "previewTabs": {
     "title": "Vista previa",
     "closeTab": "Cerrar {{name}}",
-    "closeAll": "Cerrar panel de vista previa"
+    "closeAll": "Cerrar panel de vista previa",
+    "reopen": "Reabrir panel de vista previa"
   },
   "starPrompt": {
     "footerAction": "Dale una estrella a nanobot",

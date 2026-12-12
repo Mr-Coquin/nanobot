@@ -351,7 +351,8 @@
   "previewTabs": {
     "title": "预览",
     "closeTab": "关闭 {{name}}",
-    "closeAll": "关闭预览栏"
+    "closeAll": "关闭预览栏",
+    "reopen": "重新打开预览栏"
   },
   "starPrompt": {
     "footerAction": "给 nanobot 点个 Star",
