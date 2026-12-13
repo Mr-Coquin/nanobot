@@ -393,6 +393,16 @@ class McpOAuthManager:
             }
         finally:
             await self._close_connections(connections)
+        # Signing out while the browser window was open revokes the tokens this
+        # flow just received. Report the cancellation instead of a connection
+        # that no longer has stored credentials behind it.
+        from nanobot.agent.tools.mcp_oauth import mcp_oauth_has_credentials
+
+        if not mcp_oauth_has_credentials(
+            flow.name, flow.cfg.url, flow.cfg.oauth_client_metadata_url
+        ):
+            flow.error = "MCP authorization was cancelled."
+            return False
         return True
 
     def _flow(self, flow_id: str) -> _McpOAuthFlow:
@@ -404,12 +414,12 @@ class McpOAuthManager:
     def _payload(self, flow: _McpOAuthFlow) -> dict[str, Any]:
         task = flow.task
         connected = flow.reload_result.get("connected") if flow.reload_result is not None else None
-        activated = flow.reload_result is not None and (
+        activated = flow.reload_result is not None and not flow.error and (
             flow.reload_result.get("ok") or (isinstance(connected, list) and flow.name in connected)
         )
         if activated:
             status = "connected"
-        elif flow.reload_result is not None:
+        elif flow.reload_result is not None and not flow.error:
             status = "authorized"
         elif task is not None and task.cancelled():
             status = "cancelled"

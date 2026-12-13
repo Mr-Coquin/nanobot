@@ -1,9 +1,16 @@
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
 
 import pytest
+from mcp.shared.auth import OAuthToken
 
+from nanobot.agent.tools.mcp_oauth import (
+    MCPOAuthStorage,
+    delete_mcp_oauth_credentials,
+    mcp_oauth_has_credentials,
+)
 from nanobot.config.network import NetworkConfig
 from nanobot.config.schema import MCPServerConfig
 from nanobot.runtime_admission import RuntimeAdmission, RuntimeBusyError, RuntimeMaintenanceError
@@ -58,6 +65,11 @@ async def test_browser_flow_retries_current_server_and_ignores_unrelated_reload_
     monkeypatch.setattr(
         "nanobot.webui.mcp_oauth_api.validate_url_target",
         lambda _url: (True, ""),
+    )
+    # The faked SDK connection stands in for a flow that stored its tokens.
+    monkeypatch.setattr(
+        "nanobot.agent.tools.mcp_oauth.mcp_oauth_has_credentials",
+        lambda *_args: True,
     )
 
     async def connect(servers, _registry, *, oauth_handlers, network):
@@ -147,6 +159,11 @@ async def test_browser_flow_activates_tools_before_probe_cleanup_completes(
         "nanobot.webui.mcp_oauth_api.validate_url_target",
         lambda _url: (True, ""),
     )
+    # The faked SDK connection stands in for a flow that stored its tokens.
+    monkeypatch.setattr(
+        "nanobot.agent.tools.mcp_oauth.mcp_oauth_has_credentials",
+        lambda *_args: True,
+    )
 
     async def connect(_servers, _registry, *, oauth_handlers, network):
         handlers = oauth_handlers["linear"]
@@ -200,6 +217,66 @@ async def test_browser_flow_activates_tools_before_probe_cleanup_completes(
     await manager.close()
     with admission.pause_if_idle(lambda: False):
         pass
+
+
+@pytest.mark.asyncio
+async def test_browser_flow_fails_when_sign_out_revokes_tokens_before_completion(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    # Signing out while the consent page is open revokes the credentials the
+    # flow is about to store, so the flow must not report a live connection.
+    monkeypatch.setattr("nanobot.agent.tools.mcp_oauth.get_data_dir", lambda: tmp_path)
+    monkeypatch.setattr(
+        "nanobot.webui.mcp_oauth_api.validate_url_target",
+        lambda _url: (True, ""),
+    )
+    manager = McpOAuthManager(RuntimeAdmission())
+    connection = _Connection()
+    cfg = _config()
+    await MCPOAuthStorage("linear", cfg.url).set_tokens(
+        OAuthToken(access_token="previous-access")
+    )
+    flow_storage = MCPOAuthStorage("linear", cfg.url)
+
+    async def connect(_servers, _registry, *, oauth_handlers, network):
+        handlers = oauth_handlers["linear"]
+        await handlers.redirect_handler(
+            "https://accounts.example.com/authorize?client_id=test&state=signout-state"
+        )
+        await handlers.callback_handler()
+        # The SDK stores the new tokens through the storage it opened the flow with.
+        await flow_storage.set_tokens(OAuthToken(access_token="revoked-access"))
+        return {"linear": connection}
+
+    async def reload_mcp() -> dict[str, object]:
+        # The server is pending again, so the reload connects nothing and still succeeds.
+        return {"ok": True, "requires_restart": False, "connected": [], "failed": []}
+
+    monkeypatch.setattr("nanobot.webui.mcp_oauth_api.connect_mcp_servers", connect)
+
+    started = await manager.start(
+        "linear",
+        cfg,
+        "https://agent.example.com/auth/mcp/callback",
+        reload_mcp=reload_mcp,
+    )
+    assert started["status"] == "authorization_required"
+    assert delete_mcp_oauth_credentials("linear")
+    manager.submit_callback(state="signout-state", code="oauth-code", error=None)
+
+    result = await manager.status(started["flow_id"])
+    for _ in range(100):
+        if result["status"] == "failed":
+            break
+        await asyncio.sleep(0.01)
+        result = await manager.status(started["flow_id"])
+
+    assert result["status"] == "failed"
+    assert result["error"] == "MCP authorization was cancelled."
+    assert not mcp_oauth_has_credentials("linear", cfg.url)
+    await manager.close()
+    assert connection.closed is True
 
 
 @pytest.mark.parametrize("expire", [False, True])
@@ -267,6 +344,11 @@ async def test_remote_http_flow_accepts_a_pasted_loopback_callback(
     monkeypatch.setattr(
         "nanobot.webui.mcp_oauth_api.validate_url_target",
         lambda _url: (True, ""),
+    )
+    # The faked SDK connection stands in for a flow that stored its tokens.
+    monkeypatch.setattr(
+        "nanobot.agent.tools.mcp_oauth.mcp_oauth_has_credentials",
+        lambda *_args: True,
     )
 
     async def connect(_servers, _registry, *, oauth_handlers, network):
