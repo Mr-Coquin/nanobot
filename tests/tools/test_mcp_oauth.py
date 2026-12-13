@@ -15,6 +15,7 @@ from nanobot.agent.tools.mcp_oauth import (
     MCPAuthorizationRequiredError,
     MCPOAuthStorage,
     MCPTokenRefreshError,
+    _RefreshLease,
     create_mcp_oauth_auth,
     delete_mcp_oauth_credentials,
     mcp_oauth_has_credentials,
@@ -162,6 +163,51 @@ async def test_deleted_and_unclaimed_credentials_reject_late_stale_writes(
         await replacement.prepare_redirect_uri("https://new.example/auth/mcp/callback")
         await replacement.set_tokens(OAuthToken(access_token="fresh-token"))
         assert mcp_oauth_has_credentials("linear", server_url)
+
+
+@pytest.mark.asyncio
+async def test_sign_out_blocks_stale_refresh_and_browser_flow_writes(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Sign-out rotates the store generation, so a refresh or a browser flow that
+    # started before it can never write credentials back for the revoked name.
+    server_url = "https://mcp.linear.example/mcp"
+    with monkeypatch.context() as mp:
+        _use_data_dir(tmp_path / "delete_during_refresh", mp)
+        stale = MCPOAuthStorage("linear", server_url)
+        await stale.set_oauth_metadata(_oauth_metadata())
+        await stale.set_tokens(OAuthToken(
+            access_token="expired-access",
+            refresh_token="refresh-token",
+            expires_in=-1,
+        ))
+        snapshot = await stale.get_snapshot()
+        assert snapshot.tokens is not None and snapshot.token_issuer is not None
+        lock = stale.refresh_lock()
+        await lock.acquire()
+        lease = _RefreshLease(
+            lock=lock,
+            access_token=snapshot.tokens.access_token,
+            refresh_token=snapshot.tokens.refresh_token,
+            token_issuer=snapshot.token_issuer,
+        )
+
+        assert delete_mcp_oauth_credentials("linear")
+
+        # A refresh that was already in flight cannot commit its rotated tokens.
+        assert not await stale.finish_refresh(
+            lease,
+            OAuthToken(access_token="rotated-access", refresh_token="rotated-refresh"),
+        )
+        await lock.release()
+        # The flow's storage cannot store tokens or claim the name either.
+        await stale.set_tokens(OAuthToken(access_token="late-after-delete"))
+        with pytest.raises(MCPAuthorizationRequiredError, match="cancelled"):
+            await stale.prepare_redirect_uri("https://agent.example/auth/mcp/callback")
+
+        assert not mcp_oauth_has_credentials("linear", server_url)
+        assert await MCPOAuthStorage("linear", server_url).get_tokens() is None
 
 
 @pytest.mark.asyncio
