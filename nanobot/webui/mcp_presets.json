@@ -582,6 +582,24 @@
     "requires": "Vercel account"
   },
   {
+    "name": "cloudflare",
+    "display_name": "Cloudflare",
+    "category": "cloud",
+    "description": "Manage DNS, cache rules, Workers, R2 and the rest of the Cloudflare API.",
+    "docs_url": "https://github.com/cloudflare/mcp",
+    "transport": "streamableHttp",
+    "install_supported": true,
+    "brand_domain": "cloudflare.com",
+    "brand_color": "#F38020",
+    "server": {
+      "type": "streamableHttp",
+      "auth": "oauth",
+      "url": "https://mcp.cloudflare.com/mcp",
+      "tool_timeout": 60
+    },
+    "requires": "Cloudflare account"
+  },
+  {
     "name": "render",
     "display_name": "Render",
     "category": "cloud",

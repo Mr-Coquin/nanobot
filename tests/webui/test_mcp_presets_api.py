@@ -15,6 +15,7 @@ from nanobot.agent.tools.mcp_oauth import MCPOAuthStorage, mcp_oauth_has_credent
 from nanobot.apps.cli import CliAppManager
 from nanobot.config.loader import load_config, resolve_config_env_vars, save_config
 from nanobot.config.schema import Config
+from nanobot.webui.mcp_presets import MCP_PRESETS
 from nanobot.webui.mcp_presets_api import (
     McpPresetError,
     custom_mcp_action,
@@ -86,6 +87,7 @@ def test_mcp_presets_payload_and_unknown_or_missing_secret_errors(
         "browserbase", "playwright", "github", "figma", "context7",
         "firecrawl", "parallel-search", "exa", "microsoft-learn",
         "aws-docs", "brave-search", "postman", "xmind", "notion", "linear",
+        "cloudflare",
     }.issubset(names)
 
     browserbase = next(preset for preset in payload["presets"] if preset["name"] == "browserbase")
@@ -349,6 +351,25 @@ async def test_oauth_presets_lifecycle_and_instance_endpoint_setup(
             },
         )
         assert not mcp_oauth_has_credentials("company-mcp", server_url)
+
+
+def test_cloudflare_preset_matches_the_official_oauth_server() -> None:
+    preset = next(item for item in MCP_PRESETS if item.name == "cloudflare")
+
+    assert preset.display_name == "Cloudflare"
+    assert preset.category == "cloud"
+    assert preset.description == "Manage DNS, cache rules, Workers, R2 and the rest of the Cloudflare API."
+    assert preset.docs_url == "https://github.com/cloudflare/mcp"
+    assert preset.transport == "streamableHttp"
+    assert preset.install_supported is True
+    assert preset.brand_domain == "cloudflare.com"
+    assert preset.brand_color == "#F38020"
+    assert preset.requires == "Cloudflare account"
+    assert preset.fields == ()
+    assert preset.server is not None
+    assert preset.server.type == "streamableHttp"
+    assert preset.server.auth == "oauth"
+    assert preset.server.url == "https://mcp.cloudflare.com/mcp"
 
 
 @pytest.mark.asyncio

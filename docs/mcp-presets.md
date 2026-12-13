@@ -29,6 +29,7 @@ Browser OAuth presets open your provider's sign-in page directly. API-key preset
 | Supabase (remote) | Browser OAuth | [Official guide](https://supabase.com/docs/guides/ai-tools/mcp) |
 | Neon | Browser OAuth | [Official guide](https://neon.com/docs/ai/neon-mcp-server) |
 | Vercel | Browser OAuth | [Official guide](https://vercel.com/docs/agent-resources/vercel-mcp) |
+| Cloudflare | Browser OAuth | [Official guide](https://github.com/cloudflare/mcp) |
 | Render | API key or token | [Official guide](https://render.com/docs/mcp-server) |
 | Railway | Browser OAuth | [Official guide](https://docs.railway.com/ai/mcp-server) |
 | WordPress.com | Browser OAuth | [Official guide](https://developer.wordpress.com/docs/mcp/connect-custom-mcp-client/) |
