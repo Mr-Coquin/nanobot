@@ -741,6 +741,119 @@ async def test_mcp_proxy_mutation_persists_reloads_and_keeps_oauth_credentials(
 
 
 @pytest.mark.asyncio
+async def test_mcp_signout_route_drops_the_live_connection_and_keeps_the_server(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from mcp.shared.auth import OAuthToken
+    from websockets.http11 import Request
+
+    from nanobot.agent.tools.mcp import MCPProvider
+    from nanobot.agent.tools.mcp_metadata import mcp_connection_target
+    from nanobot.agent.tools.mcp_oauth import MCPOAuthStorage
+    from nanobot.agent.tools.registry import ToolRegistry
+    from nanobot.channels.websocket.runtime import WebSocketConfig
+    from nanobot.config.loader import load_config, save_config
+    from nanobot.config.schema import Config
+    from nanobot.webui.gateway_services import build_gateway_services
+
+    case_dir = tmp_path / "signout"
+    case_dir.mkdir()
+    with monkeypatch.context() as mp:
+        mp.setattr("nanobot.agent.tools.mcp_oauth.get_data_dir", lambda d=case_dir: d)
+        config_path = case_dir / "config.json"
+        config = Config.model_validate({
+            "tools": {"mcpServers": {
+                "team-docs": {
+                    "type": "streamableHttp", "auth": "oauth",
+                    "url": "https://mcp.example.com/mcp", "enabledTools": ["read"],
+                },
+                "plain-docs": {"type": "streamableHttp", "url": "https://plain.example.com/mcp"},
+            }},
+        })
+        save_config(config, config_path)
+        original = load_config(config_path).tools.mcp_servers["team-docs"]
+        storage = MCPOAuthStorage("team-docs", original.url)
+        await storage.set_tokens(OAuthToken(access_token="synthetic-access", token_type="Bearer"))
+
+        attempts: list[list[str]] = []
+        closed: list[str] = []
+
+        def load_servers(p=config_path):
+            saved = load_config(p)
+            return saved.tools.mcp_servers, saved.network
+
+        async def connect(servers, registry, *, network):
+            attempts.append(sorted(servers))
+            connections = {}
+            for name, cfg in servers.items():
+                registry.register(SimpleNamespace(name=f"mcp_{name}_search"))
+                connections[name] = SimpleNamespace(
+                    active_target=mcp_connection_target(cfg, network.resolve_proxy(cfg.use_proxy)),
+                    icons=[],
+                    aclose=AsyncMock(side_effect=lambda closed_name=name: closed.append(closed_name)),
+                )
+            return connections
+
+        mp.setattr("nanobot.agent.tools.mcp.connect_mcp_servers", connect)
+        registry = ToolRegistry()
+        provider = MCPProvider.from_config(config, registry, server_loader=load_servers)
+        gateway = build_gateway_services(
+            config=WebSocketConfig(), bus=MessageBus(), session_manager=None,
+            static_dist_path=None, workspace_path=case_dir, config_path=config_path,
+            default_restrict_to_workspace=True, runtime_model_name=None,
+            runtime_surface="browser", runtime_capabilities_overrides=None, mcp_reload=provider.reload,
+            mcp_apply_proxy=provider.apply_proxy, mcp_runtime_snapshot=provider.runtime_snapshot,
+        )
+        connection = SimpleNamespace(
+            remote_address=("127.0.0.1", 12345),
+            request=Request("/", Headers({"Host": "127.0.0.1:8765"})),
+        )
+        try:
+            # 1. The action is WebSocket-only, like every other MCP preset mutation.
+            path = "/api/settings/mcp-presets/signout"
+            assert _SETTINGS_ROUTES[path].mutation == "settings.mcp.signout"
+            http_response = await gateway.http.dispatch(connection, Request(path, Headers()))
+            assert http_response.status_code == 405
+
+            # 2. Signing out drops the live connection and keeps the saved server.
+            await provider.reload()
+            assert provider.connected_server_names == {"team-docs", "plain-docs"}
+            assert registry.has("mcp_team-docs_search")
+
+            response = await gateway.http.dispatch_webui_mutation(
+                connection, "settings.mcp.signout", {"name": "team-docs"},
+            )
+            assert response.status_code == 200
+            assert storage.has_credentials() is False
+            assert load_config(config_path).tools.mcp_servers["team-docs"] == original
+            assert provider.connected_server_names == {"plain-docs"}
+            assert not registry.has("mcp_team-docs_search")
+            assert registry.has("mcp_plain-docs_search")
+            assert closed == ["team-docs"]
+            # The runtime must not reconnect with the tokens it held in memory.
+            assert attempts == [["plain-docs"], ["team-docs"]]
+            assert response.result["requires_restart"] is False
+            row = next(row for row in response.result["presets"] if row["name"] == "team-docs")
+            assert row["installed"] is True
+            assert row["configured"] is False
+            assert row["status"] == "authorization_required"
+            assert "runtime_status" not in row
+
+            # 3. Servers without browser authorization and unknown names are refused.
+            plain = await gateway.http.dispatch_webui_mutation(
+                connection, "settings.mcp.signout", {"name": "plain-docs"},
+            )
+            assert plain.status_code == 409
+            unknown = await gateway.http.dispatch_webui_mutation(
+                connection, "settings.mcp.signout", {"name": "missing"},
+            )
+            assert unknown.status_code == 404
+        finally:
+            await provider.aclose()
+            await gateway.http.settings_routes.close()
+
+
+@pytest.mark.asyncio
 async def test_read_queries_offload_from_event_loop_and_support_caching(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

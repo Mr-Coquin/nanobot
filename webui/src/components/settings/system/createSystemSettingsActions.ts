@@ -553,14 +553,15 @@ export function createSystemSettingsActions({
   };
 
   const handleMcpPresetAction = async (
-    action: "enable" | "disable" | "remove" | "test" | "reconnect" | "proxy",
+    action: "enable" | "disable" | "remove" | "test" | "reconnect" | "signout" | "proxy",
     name: string,
     values: Record<string, string> = {},
   ) => {
     beginMcpAction(`${action}:${name}`);
     try {
       const payload = await runMcpPresetAction(client, action, name, values);
-      applyMcpActionResult(payload, action === "test");
+      // Signing out leaves the server in place, so its outcome needs a visible notice.
+      applyMcpActionResult(payload, action === "test" || action === "signout");
       if (action === "remove" && payload.last_action?.ok !== false) {
         retireMcpProxyDrafts([name]);
       }

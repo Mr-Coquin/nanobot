@@ -223,6 +223,46 @@ describe("McpManagementDialog", () => {
     expect(screen.queryByRole("switch", { name: "Use proxy" })).not.toBeInTheDocument();
   });
 
+  it("offers sign out only for authorized OAuth servers and confirms before acting", async () => {
+    const onAction = vi.fn();
+    const { updateDialog } = renderDialog({ initialTab: "connection", onAction });
+    const connectionPanel = () => within(screen.getByRole("tabpanel", { name: "Connection" }));
+
+    // Servers without browser authorization have nothing to sign out of.
+    expect(connectionPanel().queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
+
+    const authorized = { ...connectedPreset, auth: "oauth" as const };
+    updateDialog(authorized);
+    expect(connectionPanel().getByRole("button", { name: "Sign out" })).toBeEnabled();
+
+    updateDialog(authorized, "signout:docs");
+    expect(connectionPanel().getByRole("button", { name: "Sign out" })).toBeDisabled();
+
+    // Stored credentials are gone: the action disappears and Connect returns.
+    updateDialog({ ...authorized, configured: false, status: "authorization_required" });
+    expect(connectionPanel().queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
+    expect(connectionPanel().getByRole("button", { name: "Connect" })).toBeInTheDocument();
+
+    updateDialog(authorized);
+    fireEvent.click(connectionPanel().getByRole("button", { name: "Sign out" }));
+    expect(onAction).not.toHaveBeenCalled();
+    const confirmation = await screen.findByRole("alertdialog", { name: "Sign out" });
+    expect(within(confirmation).getByText(
+      "Sign out of Docs MCP? The server settings stay; you will need to sign in again to use it.",
+    )).toBeInTheDocument();
+
+    fireEvent.click(within(confirmation).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(onAction).not.toHaveBeenCalled();
+
+    fireEvent.click(connectionPanel().getByRole("button", { name: "Sign out" }));
+    const confirmed = await screen.findByRole("alertdialog", { name: "Sign out" });
+    fireEvent.click(within(confirmed).getByRole("button", { name: "Sign out" }));
+    expect(onAction).toHaveBeenCalledWith("signout", "docs");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Docs MCP" })).not.toBeInTheDocument());
+    cleanup();
+  });
+
   it("loads tools on entry, preserves draft selections during reinspection, and offers recovery on empty or failed inspection", async () => {
     const onEntryAction = vi.fn();
     renderDialog({
@@ -579,6 +619,29 @@ describe("MCP connection draft lifecycle", () => {
     expect(actionHook.result.current.state.mcpFieldValues).toEqual({
       metabase: { mcp_url: actionDrafts.metabase.mcp_url }, docs: actionDrafts.docs,
     });
+  });
+  it("signs out through the settings route, keeps the server, and reports the outcome", async () => {
+    const hook = renderMcpActions();
+    const signedOut: McpPresetsPayload = {
+      presets: [{
+        ...connectedPreset, auth: "oauth", configured: false, available: false,
+        status: "authorization_required", runtime_status: undefined,
+      }],
+      installed_count: 1,
+      last_action: { ok: true, message: "Signed out of MCP server docs." },
+      hot_reload: { ok: true, message: "Closed MCP connections that are no longer authorized." },
+    };
+    requestMutationMock.mockResolvedValueOnce(signedOut);
+
+    await act(async () => hook.result.current.actions.handleMcpPresetAction("signout", "docs"));
+
+    expect(requestMutationMock).toHaveBeenCalledWith("settings.mcp.signout", { name: "docs" }, 20_000);
+    expect(hook.result.current.state.mcpError).toBeNull();
+    expect(hook.result.current.state.mcpMessage).toBe("Signed out of MCP server docs.");
+    expect(hook.result.current.state.mcpPresets?.presets[0].status).toBe("authorization_required");
+    expect(hook.result.current.state.mcpPresetAction).toBeNull();
+    cleanup();
+    requestMutationMock.mockReset().mockResolvedValue(settingsPayload());
   });
 });
 

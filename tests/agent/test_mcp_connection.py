@@ -16,7 +16,7 @@ from mcp.types import ErrorData
 from nanobot.agent.tools import mcp as mcp_runtime
 from nanobot.agent.tools.base import Tool
 from nanobot.agent.tools.mcp import MCPProvider, MCPResourceWrapper, MCPToolWrapper
-from nanobot.agent.tools.mcp_metadata import MCPServerInfo
+from nanobot.agent.tools.mcp_metadata import MCPServerInfo, mcp_connection_target
 from nanobot.agent.tools.registry import ToolRegistry
 from nanobot.config.loader import load_config, save_config
 from nanobot.config.network import NetworkConfig
@@ -476,6 +476,69 @@ async def test_mcp_reload_lifecycle_timeout_retry_and_oauth(
         assert result["retried"] == []
         assert result["connected"] == ["linear"]
         await provider.aclose()
+
+
+@pytest.mark.asyncio
+async def test_mcp_reload_drops_connections_that_lost_credentials(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    # Signing out deletes stored credentials while the configured server stays.
+    server = MCPServerConfig(type="streamableHttp", auth="oauth", url="https://mcp.example.test/mcp")
+    closed: list[str] = []
+    attempted: list[list[str]] = []
+    authorized = True
+
+    async def _mark_closed(name: str) -> None:
+        closed.append(name)
+
+    async def _fake_connect(servers, registry, *, network):
+        attempted.append(sorted(servers))
+        connections = {}
+        for name in servers:
+            cfg = servers[name]
+            registry.register(_FakeMcpTool(f"mcp_{name}_search"))
+            stack = AsyncExitStack()
+            await stack.__aenter__()
+            stack.push_async_callback(_mark_closed, name)
+            connections[name] = SimpleNamespace(
+                active_target=mcp_connection_target(cfg, network.resolve_proxy(cfg.use_proxy)),
+                icons=[],
+                aclose=stack.aclose,
+            )
+        return connections
+
+    with monkeypatch.context() as mp:
+        mp.setattr("nanobot.agent.tools.mcp.connect_mcp_servers", _fake_connect)
+        mp.setattr(
+            "nanobot.agent.tools.mcp_oauth.mcp_oauth_has_credentials",
+            lambda *_args: authorized,
+        )
+        registry = ToolRegistry()
+        provider = MCPProvider(
+            {"docs": server},
+            registry,
+            server_loader=lambda: ({"docs": server}, NetworkConfig()),
+        )
+
+        first = await provider.reload()
+        assert first["connected"] == ["docs"]
+        assert registry.has("mcp_docs_search")
+
+        authorized = False
+        result = await provider.reload()
+
+    assert result["ok"] is True
+    assert result["requires_restart"] is False
+    assert result["message"] == "Closed MCP connections that are no longer authorized."
+    assert result["retried"] == []
+    assert result["connected"] == []
+    assert not registry.has("mcp_docs_search")
+    assert provider.connected_server_names == set()
+    assert provider.runtime_snapshot().statuses == {}
+    assert closed == ["docs"]
+    # The runtime must not reconnect with the tokens it held in memory.
+    assert attempted == [["docs"]]
+    await provider.aclose()
 
 
 @pytest.mark.asyncio

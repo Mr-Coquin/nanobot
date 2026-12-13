@@ -1280,6 +1280,8 @@
       "setup": "Conectar",
       "configure": "Conectar",
       "reconnect": "Reconectar",
+      "signOut": "Cerrar sesión",
+      "signOutConfirm": "¿Cerrar sesión en {{name}}? La configuración del servidor se conserva; tendrás que volver a iniciar sesión para usarlo.",
       "connectTitle": "Conectar {{name}}",
       "configured": "configurado",
       "keepExisting": "Déjalo en blanco para conservar el valor actual",

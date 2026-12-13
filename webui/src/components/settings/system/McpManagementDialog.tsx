@@ -4,6 +4,7 @@ import {
   AppActionsIcon,
   Check,
   ExternalLink,
+  LogOut,
   RotateCcw,
   Search,
   Server,
@@ -20,6 +21,16 @@ import {
 } from "@/components/settings/system/apps-dialog-primitives";
 import { SkeletonStatus } from "@/components/settings/shared/SkeletonStatus";
 import { ProxySettingsControl } from "@/components/settings/shared/ProxySettingsControl";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { HoverHint } from "@/components/ui/hover-hint";
@@ -34,7 +45,7 @@ export type McpManagementTab = "overview" | "tools" | "connection";
 
 const MCP_TAB_ORDER: McpManagementTab[] = ["overview", "tools", "connection"];
 
-type McpAction = "enable" | "disable" | "remove" | "test" | "reconnect" | "proxy";
+type McpAction = "enable" | "disable" | "remove" | "test" | "reconnect" | "signout" | "proxy";
 
 interface McpManagementDialogProps {
   preset: McpPresetInfo;
@@ -100,7 +111,8 @@ export function McpManagementDialog({
   const toolsBusy = actionKey === `tools:${preset.name}`;
   const oauthBusy = actionKey === `oauth:${preset.name}`;
   const proxyBusy = actionKey === `proxy:${preset.name}`;
-  const busy = testBusy || reconnectBusy || removeBusy || enableBusy || toolsBusy || oauthBusy || proxyBusy;
+  const signoutBusy = actionKey === `signout:${preset.name}`;
+  const busy = testBusy || reconnectBusy || removeBusy || enableBusy || toolsBusy || oauthBusy || proxyBusy || signoutBusy;
   const configuredInstalled = preset.installed && preset.configured;
   const isOAuth = preset.auth === "oauth";
   const inspectionRequestedRef = useRef(false);
@@ -264,9 +276,14 @@ export function McpManagementDialog({
                 onApplyProxy={(checked) => onAction("proxy", preset.name, { use_proxy: String(checked) })}
                 connectBusy={reconnectBusy || enableBusy || oauthBusy}
                 removeBusy={removeBusy}
+                signoutBusy={signoutBusy}
                 missingFields={missingFields.map(field => field.label)}
                 onFieldChange={onFieldChange}
                 onConnect={connect}
+                onSignOut={() => {
+                  onOpenChange(false);
+                  onAction("signout", preset.name);
+                }}
                 onRemove={() => {
                   onOpenChange(false);
                   onAction("remove", preset.name);
@@ -716,9 +733,11 @@ function ConnectionPanel({
   busy,
   connectBusy,
   removeBusy,
+  signoutBusy,
   missingFields,
   onFieldChange,
   onConnect,
+  onSignOut,
   onRemove,
 }: {
   preset: McpPresetInfo;
@@ -726,17 +745,22 @@ function ConnectionPanel({
   busy: boolean;
   connectBusy: boolean;
   removeBusy: boolean;
+  signoutBusy: boolean;
   missingFields: string[];
   proxyBusy: boolean;
   onApplyProxy: (checked: boolean) => void;
   onConfigureProxy?: () => void;
   onFieldChange: (presetName: string, fieldName: string, value: string) => void;
   onConnect: () => void;
+  onSignOut: () => void;
   onRemove: () => void;
 }) {
   const { t } = useTranslation();
   const tx = (key: string, fallback: string) => t(key, { defaultValue: fallback });
+  const [signOutOpen, setSignOutOpen] = useState(false);
   const configuredInstalled = preset.installed && preset.configured;
+  // Stored credentials exist only while an OAuth server is installed and configured.
+  const signedIn = preset.auth === "oauth" && configuredInstalled;
   const hasFields = preset.required_fields.length > 0;
   const authentication = preset.auth === "oauth"
     ? "OAuth"
@@ -788,6 +812,23 @@ function ConnectionPanel({
                   {tx("settings.mcp.openDocs", "Open docs")}
                   <ExternalLink className="h-3 w-3" aria-hidden />
                 </a>
+              ) : null}
+              {signedIn ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => setSignOutOpen(true)}
+                  className="h-8 rounded-full bg-background ps-3 pe-3.5 text-[12.5px] font-semibold"
+                >
+                  {signoutBusy ? (
+                    <LoadingRing className="mr-1.5 h-3.5 w-3.5" />
+                  ) : (
+                    <LogOut className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+                  )}
+                  {tx("settings.mcp.signOut", "Sign out")}
+                </Button>
               ) : null}
               {configuredInstalled && preset.install_supported ? (
                 <Button
@@ -902,6 +943,27 @@ function ConnectionPanel({
           </Button>
         </section>
       ) : null}
+
+      <AlertDialog open={signOutOpen} onOpenChange={setSignOutOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{tx("settings.mcp.signOut", "Sign out")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("settings.mcp.signOutConfirm", {
+                name: preset.display_name,
+                defaultValue:
+                  "Sign out of {{name}}? The server settings stay; you will need to sign in again to use it.",
+              })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{tx("common.cancel", "Cancel")}</AlertDialogCancel>
+            <AlertDialogAction onClick={onSignOut}>
+              {tx("settings.mcp.signOut", "Sign out")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

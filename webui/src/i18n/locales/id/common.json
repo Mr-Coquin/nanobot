@@ -1280,6 +1280,8 @@
       "setup": "Hubungkan",
       "configure": "Hubungkan",
       "reconnect": "Hubungkan kembali",
+      "signOut": "Keluar",
+      "signOutConfirm": "Keluar dari {{name}}? Pengaturan server tetap disimpan; Anda perlu masuk kembali untuk menggunakannya.",
       "connectTitle": "Hubungkan {{name}}",
       "configured": "terkonfigurasi",
       "keepExisting": "Biarkan kosong untuk mempertahankan nilai saat ini",

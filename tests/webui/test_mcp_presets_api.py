@@ -23,6 +23,7 @@ from nanobot.webui.mcp_presets_api import (
     mcp_presets_payload,
     mcp_presets_settings_action,
     mcp_presets_test_action,
+    mcp_signout_action,
     normalize_mcp_preset_mentions,
 )
 
@@ -348,6 +349,81 @@ async def test_oauth_presets_lifecycle_and_instance_endpoint_setup(
             },
         )
         assert not mcp_oauth_has_credentials("company-mcp", server_url)
+
+
+@pytest.mark.asyncio
+async def test_signout_forgets_oauth_credentials_and_keeps_server_config(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    store_dir = tmp_path / "oauth_store"
+    store_dir.mkdir()
+    monkeypatch.setattr("nanobot.agent.tools.mcp_oauth.get_data_dir", lambda: store_dir)
+    _use_config(tmp_path, monkeypatch)
+
+    # 1. A preset keeps its configuration and asks for authorization again.
+    mcp_presets_action("enable", {"name": ["cloudflare"]})
+    before = load_config().tools.mcp_servers["cloudflare"]
+    assert before.url == "https://mcp.cloudflare.com/mcp"
+    await MCPOAuthStorage("cloudflare", before.url).set_tokens(OAuthToken(access_token="secret"))
+    assert mcp_oauth_has_credentials("cloudflare", before.url)
+
+    reload_calls = 0
+
+    async def reload_mcp() -> dict[str, object]:
+        nonlocal reload_calls
+        reload_calls += 1
+        return {
+            "ok": True,
+            "message": "Closed MCP connections that are no longer authorized.",
+            "requires_restart": False,
+        }
+
+    payload = await mcp_presets_settings_action(
+        "signout", {"name": ["cloudflare"]}, reload_mcp=reload_mcp,
+    )
+    assert not mcp_oauth_has_credentials("cloudflare", before.url)
+    assert load_config().tools.mcp_servers["cloudflare"] == before
+    row = next(item for item in payload["presets"] if item["name"] == "cloudflare")
+    assert row["installed"] is True
+    assert row["configured"] is False
+    assert row["status"] == "authorization_required"
+    assert payload["last_action"]["ok"] is True
+    assert payload["last_action"]["message"].startswith("Signed out of MCP server cloudflare.")
+    assert payload["requires_restart"] is False
+    assert reload_calls == 1
+
+    # 2. A custom OAuth server signs out the same way.
+    server_url = "https://mcp.example.com/mcp"
+    custom_mcp_action(
+        "custom",
+        {
+            "name": ["company-mcp"],
+            "transport": ["streamableHttp"],
+            "url": [server_url],
+            "auth": ["oauth"],
+        },
+    )
+    await MCPOAuthStorage("company-mcp", server_url).set_tokens(OAuthToken(access_token="secret"))
+    signed_out = mcp_signout_action({"name": ["company-mcp"]})
+    assert not mcp_oauth_has_credentials("company-mcp", server_url)
+    assert load_config().tools.mcp_servers["company-mcp"].url == server_url
+    custom_row = next(item for item in signed_out["presets"] if item["name"] == "company-mcp")
+    assert custom_row["installed"] is True
+    assert custom_row["status"] == "authorization_required"
+
+    # 3. Servers without browser authorization and unknown names are refused.
+    custom_mcp_action(
+        "custom",
+        {"name": ["docs"], "transport": ["streamableHttp"], "url": ["https://docs.example.com/mcp"]},
+    )
+    with pytest.raises(McpPresetError) as non_oauth:
+        mcp_signout_action({"name": ["docs"]})
+    assert non_oauth.value.status == 409
+    with pytest.raises(McpPresetError) as unknown:
+        mcp_signout_action({"name": ["missing"]})
+    assert unknown.value.status == 404
+    assert load_config().tools.mcp_servers["docs"].auth is None
 
 
 @pytest.mark.asyncio

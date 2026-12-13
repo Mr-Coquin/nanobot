@@ -689,13 +689,14 @@ def _action_message(action: Literal["enable", "remove"], preset: McpPreset) -> d
 
 
 def _server_action_message(
-    action: Literal["custom", "tools", "remove", "reconnect"], name: str,
+    action: Literal["custom", "tools", "remove", "reconnect", "signout"], name: str,
 ) -> dict[str, Any]:
     verb = {
         "custom": "Saved",
         "tools": "Updated tools for",
         "remove": "Removed",
         "reconnect": "Retried connection for",
+        "signout": "Signed out of",
     }[action]
     payload: dict[str, Any] = {
         "ok": True,
@@ -729,6 +730,27 @@ def mcp_reconnect_action(
     if name not in config.tools.mcp_servers:
         raise McpPresetError("unknown MCP server", status=404)
     return _restart_required_payload(config_path, _server_action_message("reconnect", name))
+
+
+def mcp_signout_action(
+    query: QueryParams,
+    *,
+    config_path: Path | None = None,
+) -> dict[str, Any]:
+    """Forget one server's OAuth credentials and keep its configuration."""
+    name = _validated_server_name((_query_first(query, "name") or "").strip())
+    config = load_config(config_path) if config_path is not None else load_config()
+    cfg = config.tools.mcp_servers.get(name)
+    if cfg is None:
+        raise McpPresetError("unknown MCP server", status=404)
+    if cfg.auth != "oauth":
+        raise McpPresetError("MCP server does not use browser authorization", status=409)
+    from nanobot.agent.tools.mcp_oauth import delete_mcp_oauth_credentials
+
+    # The reload that follows drops the live connection, so the agent cannot
+    # keep using the session this authorization belonged to.
+    delete_mcp_oauth_credentials(name)
+    return _restart_required_payload(config_path, _server_action_message("signout", name))
 
 
 def _scrub_test_error(text: str) -> str:
@@ -1429,9 +1451,10 @@ async def mcp_presets_settings_action(
             mcp_runtime_snapshot() if mcp_runtime_snapshot is not None else None,
             config_path=config_path,
         )
-    if action == "reconnect":
+    if action in {"reconnect", "signout"}:
+        operation = mcp_reconnect_action if action == "reconnect" else mcp_signout_action
         payload = await asyncio.to_thread(
-            mcp_reconnect_action,
+            operation,
             query,
             config_path=config_path,
         )

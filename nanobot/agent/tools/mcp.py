@@ -1637,8 +1637,13 @@ class MCPProvider:
                 or self._remote_connection_mismatch(name, next_servers[name], next_network)
             )
 
+            # Stored credentials can disappear while the config stays (sign out).
+            # The live session must go with them, or the agent keeps calling the
+            # service through a connection the user just revoked.
+            unauthorized = sorted(authorization_pending - set(changed))
+            signed_out = [name for name in unauthorized if name in self._connections]
             tools_removed = 0
-            for name in [*removed, *changed]:
+            for name in [*removed, *changed, *unauthorized]:
                 tools_removed += _unregister_server_tools(self._registry, name)
                 await self._close_server(name)
 
@@ -1670,13 +1675,17 @@ class MCPProvider:
                     return self._closing_result()
 
             failed = sorted(set(to_connect_names) - connected)
-            unchanged = not removed and not added and not changed and not retry_missing
+            unchanged = (
+                not removed and not added and not changed and not retry_missing and not signed_out
+            )
             ok = not failed
             if failed:
                 message = (
                     "MCP config reloaded, but some servers did not connect: "
                     + ", ".join(failed)
                 )
+            elif signed_out:
+                message = "Closed MCP connections that are no longer authorized."
             elif unchanged:
                 message = "MCP config is already live."
             elif retry_missing and not added and not changed and not removed:
