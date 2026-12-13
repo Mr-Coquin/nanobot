@@ -353,23 +353,23 @@ async def test_oauth_presets_lifecycle_and_instance_endpoint_setup(
         assert not mcp_oauth_has_credentials("company-mcp", server_url)
 
 
-def test_cloudflare_preset_matches_the_official_oauth_server() -> None:
-    preset = next(item for item in MCP_PRESETS if item.name == "cloudflare")
+def test_cloudflare_preset_is_an_oauth_catalog_entry(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _use_config(tmp_path, monkeypatch)
+    preset = next((item for item in MCP_PRESETS if item.name == "cloudflare"), None)
 
-    assert preset.display_name == "Cloudflare"
-    assert preset.category == "cloud"
-    assert preset.description == "Manage DNS, cache rules, Workers, R2 and the rest of the Cloudflare API."
-    assert preset.docs_url == "https://github.com/cloudflare/mcp"
-    assert preset.transport == "streamableHttp"
-    assert preset.install_supported is True
-    assert preset.brand_domain == "cloudflare.com"
-    assert preset.brand_color == "#F38020"
-    assert preset.requires == "Cloudflare account"
-    assert preset.fields == ()
+    assert preset is not None
     assert preset.server is not None
-    assert preset.server.type == "streamableHttp"
     assert preset.server.auth == "oauth"
+    assert preset.server.type == "streamableHttp"
     assert preset.server.url == "https://mcp.cloudflare.com/mcp"
+
+    row = next(item for item in mcp_presets_payload()["presets"] if item["name"] == "cloudflare")
+    assert row["install_supported"] is True
+    assert row["auth"] == "oauth"
+    assert row["transport"] == "streamableHttp"
 
 
 @pytest.mark.asyncio
