@@ -1686,6 +1686,8 @@ class MCPProvider:
                 )
             elif signed_out:
                 message = "Closed MCP connections that are no longer authorized."
+            elif unauthorized:
+                message = "MCP servers awaiting authorization: " + ", ".join(unauthorized)
             elif unchanged:
                 message = "MCP config is already live."
             elif retry_missing and not added and not changed and not removed:

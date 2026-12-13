@@ -542,6 +542,39 @@ async def test_mcp_reload_drops_connections_that_lost_credentials(
 
 
 @pytest.mark.asyncio
+async def test_mcp_reload_reports_pending_authorization_without_live_connection(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Signing out a server that has no live connection must not report a live config.
+    server = MCPServerConfig(type="streamableHttp", auth="oauth", url="https://mcp.example.test/mcp")
+    attempted: list[list[str]] = []
+
+    async def _fake_connect(servers, _registry, *, network):
+        attempted.append(sorted(servers))
+        return {}
+
+    with monkeypatch.context() as mp:
+        mp.setattr("nanobot.agent.tools.mcp.connect_mcp_servers", _fake_connect)
+        mp.setattr(
+            "nanobot.agent.tools.mcp_oauth.mcp_oauth_has_credentials",
+            lambda *_args: False,
+        )
+        provider = MCPProvider(
+            {"docs": server},
+            ToolRegistry(),
+            server_loader=lambda: ({"docs": server}, NetworkConfig()),
+        )
+        result = await provider.reload()
+
+    assert result["ok"] is True
+    assert result["message"] == "MCP servers awaiting authorization: docs"
+    assert result["connected"] == []
+    assert result["failed"] == []
+    assert attempted == []
+    await provider.aclose()
+
+
+@pytest.mark.asyncio
 async def test_mcp_reconnect_on_session_terminated_and_concurrency(
     monkeypatch: pytest.MonkeyPatch,
 ):
