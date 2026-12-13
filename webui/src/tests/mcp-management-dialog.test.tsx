@@ -246,9 +246,9 @@ describe("McpManagementDialog", () => {
     updateDialog(authorized);
     fireEvent.click(connectionPanel().getByRole("button", { name: "Sign out" }));
     expect(onAction).not.toHaveBeenCalled();
-    const confirmation = await screen.findByRole("alertdialog", { name: "Sign out" });
+    const confirmation = await screen.findByRole("alertdialog", { name: "Sign out of Docs MCP?" });
     expect(within(confirmation).getByText(
-      "Sign out of Docs MCP? The server settings stay; you will need to sign in again to use it.",
+      "The server settings are kept. You will need to sign in again to use it.",
     )).toBeInTheDocument();
 
     fireEvent.click(within(confirmation).getByRole("button", { name: "Cancel" }));
@@ -256,7 +256,7 @@ describe("McpManagementDialog", () => {
     expect(onAction).not.toHaveBeenCalled();
 
     fireEvent.click(connectionPanel().getByRole("button", { name: "Sign out" }));
-    const confirmed = await screen.findByRole("alertdialog", { name: "Sign out" });
+    const confirmed = await screen.findByRole("alertdialog", { name: "Sign out of Docs MCP?" });
     fireEvent.click(within(confirmed).getByRole("button", { name: "Sign out" }));
     expect(onAction).toHaveBeenCalledWith("signout", "docs");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Docs MCP" })).not.toBeInTheDocument());

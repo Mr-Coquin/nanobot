@@ -947,12 +947,15 @@ function ConnectionPanel({
       <AlertDialog open={signOutOpen} onOpenChange={setSignOutOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{tx("settings.mcp.signOut", "Sign out")}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {t("settings.mcp.signOutTitle", {
+                name: preset.display_name,
+                defaultValue: "Sign out of {{name}}?",
+              })}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               {t("settings.mcp.signOutConfirm", {
-                name: preset.display_name,
-                defaultValue:
-                  "Sign out of {{name}}? The server settings stay; you will need to sign in again to use it.",
+                defaultValue: "The server settings are kept. You will need to sign in again to use it.",
               })}
             </AlertDialogDescription>
           </AlertDialogHeader>
