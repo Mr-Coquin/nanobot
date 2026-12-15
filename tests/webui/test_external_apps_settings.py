@@ -45,6 +45,8 @@ def test_external_app_schema_accepts_http_and_https_urls() -> None:
         "http://",
         "https://bad host.com",
         "https://example.com\nfoo",
+        "https://example.com:bad",
+        "https://example.com:99999",
         "  ",
     ],
 )

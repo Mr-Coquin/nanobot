@@ -3,7 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ExternalAppsPanel } from "@/components/ExternalAppsPanel";
-import { isEmbeddableAppUrl, nextExternalAppId } from "@/lib/external-apps";
+import {
+  externalAppNameError,
+  isEmbeddableAppUrl,
+  nextExternalAppId,
+} from "@/lib/external-apps";
 import type { ExternalAppConfig, SettingsPayload } from "@/lib/types";
 import {
   installSettingsViewTestHooks,
@@ -152,8 +156,15 @@ describe("Settings external apps section", () => {
     expect(nextExternalAppId("Grafana", ["grafana", "grafana-2"])).toBe("grafana-3");
     expect(nextExternalAppId("???", [])).toBe("app");
     expect(isEmbeddableAppUrl("https://example.com/path")).toBe(true);
+    expect(isEmbeddableAppUrl("https:/example.com")).toBe(false);
+    expect(isEmbeddableAppUrl("https:example.com")).toBe(false);
+    expect(isEmbeddableAppUrl("http:///example.com")).toBe(false);
+    expect(isEmbeddableAppUrl("https://example.com:bad")).toBe(false);
+    expect(isEmbeddableAppUrl("https://example.com:99999")).toBe(false);
     expect(isEmbeddableAppUrl("https://bad host.com")).toBe(false);
     expect(isEmbeddableAppUrl("https://example.com\nfoo")).toBe(false);
+    expect(externalAppNameError("😀".repeat(80))).toBeNull();
+    expect(externalAppNameError("😀".repeat(81))).toBe("tooLong");
   });
 });
 

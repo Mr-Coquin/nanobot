@@ -15,6 +15,7 @@ import { updateExternalApps } from "@/lib/api";
 import type { ApplySettingsPayload } from "@/components/settings/contracts";
 import {
   EXTERNAL_APP_MAX_COUNT,
+  EXTERNAL_APP_NAME_MAX_LENGTH,
   externalAppNameError,
   externalAppUrlError,
   nextExternalAppId,
@@ -196,7 +197,7 @@ export function ExternalAppsSettings({ settings, client, applyPayload }: Externa
               placeholder={t("settings.externalApps.namePlaceholder", { defaultValue: "App name" })}
               disabled={saving}
               autoComplete="off"
-              maxLength={120}
+              maxLength={EXTERNAL_APP_NAME_MAX_LENGTH * 2}
               aria-invalid={Boolean(nameErrorMessage) || undefined}
             />
             {nameErrorMessage ? (

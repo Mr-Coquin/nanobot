@@ -451,6 +451,10 @@ class ExternalAppConfig(Base):
             or any(char.isspace() for char in value)
         ):
             raise ValueError(f"url must be an absolute http(s) URL with a host, got {value!r}")
+        try:
+            url.port
+        except ValueError:
+            raise ValueError(f"url must use a valid port, got {value!r}") from None
         return value
 
 
