@@ -66,7 +66,11 @@ def test_system_domain_owns_runtime_dto_and_agent_updates(tmp_path, monkeypatch)
         "architecture": platform.machine(),
     }
     assert payload["docs"]["version"] == "0.3.0"
-    assert set(payload) == {"runtime", "runtime_config", "usage", "advanced", "version", "environment", "docs"}
+    assert payload["external_apps"] == []
+    assert set(payload) == {
+        "runtime", "runtime_config", "usage", "advanced", "version", "environment", "docs",
+        "external_apps",
+    }
 
 
 def test_system_domain_validates_channel_field_values() -> None:

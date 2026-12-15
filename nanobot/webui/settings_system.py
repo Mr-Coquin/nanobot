@@ -27,7 +27,7 @@ from nanobot.channels.contracts import (
     channel_instance_config,
     channel_update_instance_config,
 )
-from nanobot.config.schema import Config
+from nanobot.config.schema import Config, WebUIConfig
 from nanobot.llm_usage import llm_usage_payload
 from nanobot.optional_features import OptionalFeatureError, with_channel_runtime_status
 from nanobot.runtime_admission import RuntimeAdmission
@@ -59,6 +59,7 @@ from nanobot.webui.settings_contracts import (
     WebUISettingsError,
     bounded_int_param_alias,
     flag_param,
+    parameter_value_alias,
     query_first,
 )
 from nanobot.webui.settings_runtime import runtime_config_payload
@@ -90,6 +91,7 @@ class SystemSettingsOperations:
     apply_mcp_proxy: Callable[[str, str], None] | None
     mcp_runtime_snapshot: Callable[[], MCPRuntimeSnapshot] | None
     check_for_update: Callable[[], Awaitable[dict[str, Any]]]
+    update_external_apps: SettingsOperation
     channel_feature_action: SettingsOperation | None = None
     channel_runtime_status: Callable[[], dict[str, Any]] | None = None
 
@@ -109,6 +111,7 @@ class SystemSettingsPayload(TypedDict):
     version: dict[str, Any]
     environment: GatewayEnvironmentPayload
     docs: dict[str, Any]
+    external_apps: list[dict[str, str]]
 
 
 _DOCS_STABLE_VERSION_RE = re.compile(r"^\d+\.\d+\.\d+(?:\.post\d+)?$")
@@ -183,6 +186,7 @@ def system_settings_payload(
             "architecture": platform.machine(),
         },
         "docs": docs_payload(version),
+        "external_apps": [app.model_dump(by_alias=False) for app in config.webui.external_apps],
     }
     if include_usage:
         payload["usage"] = llm_usage_payload(timezone_name=defaults.timezone)
@@ -224,6 +228,31 @@ def update_agent_system_settings(config: Config, query: QueryParams) -> tuple[bo
         defaults.tool_hint_max_length = tool_hint_max_length
     restart = defaults.timezone != before.timezone or defaults.tool_hint_max_length != before.tool_hint_max_length
     return defaults != before, restart
+
+
+def update_external_apps_settings(config: Config, query: QueryParams) -> bool:
+    """Replace the WebUI's embedded external apps list."""
+    raw = parameter_value_alias(query, "external_apps", "externalApps")
+    if raw is None:
+        raise WebUISettingsError("external_apps is required", status=400)
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except ValueError:
+            raise WebUISettingsError("external_apps must be a JSON list", status=400) from None
+    if not isinstance(raw, list):
+        raise WebUISettingsError("external_apps must be a list", status=400)
+    try:
+        apps = WebUIConfig(external_apps=raw).external_apps
+    except ValidationError as exc:
+        message = "; ".join(
+            str(error.get("msg", "invalid entry")) for error in exc.errors()
+        )
+        raise WebUISettingsError(f"invalid external apps: {message}", status=400) from None
+    if apps == config.webui.external_apps:
+        return False
+    config.webui.external_apps = apps
+    return True
 
 
 def save_channel_config_values(
@@ -521,6 +550,18 @@ class SystemSettingsHandler:
                     operations.update_runtime_config,
                     values,
                     local_browser=request.local_browser,
+                )
+            except WebUISettingsError as exc:
+                return SettingsRouteResult.failure(exc.status, exc.message)
+            return SettingsRouteResult.success(
+                payload, decorate_restart=True,
+            )
+        if action == "external-apps-update":
+            try:
+                payload = await asyncio.to_thread(
+                    self.settings.mutate,
+                    operations.update_external_apps,
+                    request.query,
                 )
             except WebUISettingsError as exc:
                 return SettingsRouteResult.failure(exc.status, exc.message)

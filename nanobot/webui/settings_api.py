@@ -435,3 +435,13 @@ def update_runtime_config_settings(
     config = _load_settings_config(config_path)
     changed = runtime.update_runtime_config(config, values, local_browser=local_browser)
     return _updated_settings(config, config_path, changed, requires_restart=changed)
+
+
+def update_external_apps_settings(
+    query: QueryParams,
+    *,
+    config_path: Path | None = None,
+) -> dict[str, Any]:
+    config = _load_settings_config(config_path)
+    changed = system.update_external_apps_settings(config, query)
+    return _updated_settings(config, config_path, changed, requires_restart=False)

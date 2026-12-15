@@ -58,6 +58,7 @@ from nanobot.webui.settings_api import (
     settings_payload,
     settings_usage_payload,
     update_agent_settings,
+    update_external_apps_settings,
     update_image_generation_settings,
     update_model_call_order,
     update_model_configuration,
@@ -129,6 +130,7 @@ _SETTINGS_ROUTES = {
     "/api/settings/network-safety/update": _SettingsRoute("capabilities", "network-update", "settings.network_safety.update"),
     "/api/settings/sandbox/check": _SettingsRoute("system", "sandbox-check", "settings.sandbox.check"),
     "/api/settings/runtime-config/update": _SettingsRoute("system", "runtime-config-update", "settings.runtime_config.update"),
+    "/api/settings/external-apps/update": _SettingsRoute("system", "external-apps-update", "settings.external_apps.update"),
     "/api/settings/cli-apps": _SettingsRoute("system", "cli-list"),
     "/api/settings/cli-apps/install": _SettingsRoute("system", "cli-install", "settings.cli_app.install"),
     "/api/settings/cli-apps/update": _SettingsRoute("system", "cli-update", "settings.cli_app.update"),
@@ -486,6 +488,7 @@ class WebUISettingsRouter:
     def _system_operations(self) -> system_domain.SystemSettingsOperations:
         return system_domain.SystemSettingsOperations(
             update_runtime_config=update_runtime_config_settings,
+            update_external_apps=update_external_apps_settings,
             cli_apps_payload=cli_apps_payload,
             cli_apps_action=cli_apps_action,
             nanobot_features_payload=nanobot_features_payload,

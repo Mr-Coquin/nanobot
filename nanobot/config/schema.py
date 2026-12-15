@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any, ClassVar, Literal, cast
 from urllib.parse import urlsplit
@@ -35,6 +36,8 @@ from nanobot.config_base import Base
 from nanobot.cron.types import CronSchedule
 from nanobot.providers.generation import GenerationSettings
 from nanobot.providers.model_api import ModelAPICapabilities, RequestAPI
+
+_EXTERNAL_APP_ID_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 
 class ChannelsConfig(Base):
@@ -411,6 +414,61 @@ class ProvidersConfig(Base):
         return self
 
 
+class ExternalAppConfig(Base):
+    """A web app embedded in the WebUI alongside the chat."""
+
+    id: str
+    name: str
+    url: str
+
+    @field_validator("id")
+    @classmethod
+    def validate_id(cls, value: str) -> str:
+        value = value.strip()
+        if not _EXTERNAL_APP_ID_RE.fullmatch(value):
+            raise ValueError("id must be 1-64 characters of letters, digits, '-' or '_'")
+        return value
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("name must not be empty")
+        if len(value) > 80:
+            raise ValueError("name must be at most 80 characters")
+        return value
+
+    @field_validator("url")
+    @classmethod
+    def validate_url(cls, value: str) -> str:
+        value = value.strip()
+        url = urlsplit(value)
+        if (
+            url.scheme.lower() not in {"http", "https"}
+            or not url.netloc
+            or not url.hostname
+            or any(char.isspace() for char in value)
+        ):
+            raise ValueError(f"url must be an absolute http(s) URL with a host, got {value!r}")
+        return value
+
+
+class WebUIConfig(Base):
+    """WebUI-specific configuration."""
+
+    external_apps: list[ExternalAppConfig] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_external_apps(self) -> "WebUIConfig":
+        if len(self.external_apps) > 20:
+            raise ValueError("external_apps supports at most 20 entries")
+        ids = [app.id for app in self.external_apps]
+        if len(set(ids)) != len(ids):
+            raise ValueError("external_apps ids must be unique")
+        return self
+
+
 class HeartbeatConfig(Base):
     """Heartbeat service configuration (now backed by cron)."""
 
@@ -543,6 +601,7 @@ class Config(BaseSettings):
     providers: ProvidersConfig = Field(default_factory=ProvidersConfig)
     network: NetworkConfig = Field(default_factory=NetworkConfig)
     gateway: GatewayConfig = Field(default_factory=GatewayConfig)
+    webui: WebUIConfig = Field(default_factory=WebUIConfig)
     tools: ToolsConfig = Field(default_factory=ToolsConfig)
     model_presets: dict[str, ModelPresetConfig] = Field(
         default_factory=dict,
