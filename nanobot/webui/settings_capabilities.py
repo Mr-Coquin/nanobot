@@ -525,9 +525,9 @@ def update_speech_settings(config: Config, query: QueryParams) -> bool:
     speech = config.speech
     before = speech.model_copy()
 
-    enabled = query_first(query, "enabled")
+    enabled = boolean_param(query, "enabled")
     if enabled is not None:
-        speech.enabled = parse_bool(enabled, "enabled")
+        speech.enabled = enabled
 
     mode = query_first(query, "mode")
     if mode is not None:
@@ -565,13 +565,13 @@ def update_speech_settings(config: Config, query: QueryParams) -> bool:
             raise WebUISettingsError("unsupported speech format")
         speech.format = audio_format
 
-    max_chars = query_first_alias(query, "max_chars", "maxChars")
+    max_chars = bounded_int_param_alias(query, "max_chars", "maxChars", 100, 4000)
     if max_chars is not None:
-        speech.max_chars = bounded_int(max_chars, "max_chars", 100, 4000)
+        speech.max_chars = max_chars
 
-    send_text = query_first_alias(query, "send_text", "sendText")
+    send_text = boolean_param_alias(query, "send_text", "sendText")
     if send_text is not None:
-        speech.send_text = parse_bool(send_text, "send_text")
+        speech.send_text = send_text
 
     fallback = query_first(query, "fallback")
     if fallback is not None:
