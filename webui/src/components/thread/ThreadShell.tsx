@@ -35,6 +35,7 @@ import type { QuoteSelection } from "./AssistantSelectionAction";
 import { QuoteHighlights, revealQuote } from "./quote-ranges";
 import { ThreadComposer } from "@/components/thread/ThreadComposer";
 import { ShakeBox } from "@/components/ui/motion-primitives";
+import { Button } from "@/components/ui/button";
 import { useGatewayOfflineState } from "@/hooks/useGatewayOfflineState";
 import { ChatCreationCancelledError } from "@/lib/nanobot-client";
 import { ThreadWelcomeMark } from "@/components/thread/ThreadWelcomeMark";
