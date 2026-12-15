@@ -596,20 +596,44 @@ function ThreadShellContent({
   const [conversationElement, setConversationElement] = useState<HTMLDivElement | null>(null);
   const [composerSurface, setComposerSurface] = useState<HTMLDivElement | null>(null);
   const alignSidebar = useCallback(() => {
-    if (!sidebarOpen || !inlineComposer || !contextSidebarHost || !composerSurface) return;
+    if (!contextSidebarHost) return;
+    if (!sidebarOpen || !inlineComposer || !composerSurface || !composerSurface.isConnected) {
+      contextSidebarHost.style.removeProperty("--sidebar-bottom-inset");
+      return;
+    }
+    const hostRect = contextSidebarHost.getBoundingClientRect();
+    const composerRect = composerSurface.getBoundingClientRect();
     // Metadata can wrap below the input card. The viewport also reports grid
     // movement, which changes the surface's position without resizing it.
-    const inset = contextSidebarHost.getBoundingClientRect().bottom - composerSurface.getBoundingClientRect().bottom;
+    const inset = hostRect.bottom - composerRect.bottom;
+    if (
+      hostRect.height <= 0
+      || composerRect.height <= 0
+      || inset < 0
+      || inset > Math.min(200, hostRect.height * 0.25)
+    ) {
+      contextSidebarHost.style.removeProperty("--sidebar-bottom-inset");
+      return;
+    }
     contextSidebarHost.style.setProperty("--sidebar-bottom-inset", `${Math.max(0, inset)}px`);
   }, [contextSidebarHost, composerSurface, sidebarOpen, inlineComposer]);
   useLayoutEffect(() => {
-    if (!sidebarOpen || !inlineComposer || !contextSidebarHost || !composerSurface) return;
+    if (!contextSidebarHost) return;
+    if (!sidebarOpen || !inlineComposer || !composerSurface) {
+      contextSidebarHost.style.removeProperty("--sidebar-bottom-inset");
+      return;
+    }
     alignSidebar();
+    const rafId = typeof window !== "undefined" ? window.requestAnimationFrame(alignSidebar) : 0;
     const observer = new ResizeObserver(alignSidebar);
     observer.observe(contextSidebarHost);
     observer.observe(composerMount);
     observer.observe(composerSurface);
-    return () => observer.disconnect();
+    return () => {
+      if (rafId && typeof window !== "undefined") window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+      contextSidebarHost.style.removeProperty("--sidebar-bottom-inset");
+    };
   }, [alignSidebar, contextSidebarHost, sidebarOpen, inlineComposer, composerDestination, composerMount, composerSurface]);
   const filePreviewCloseTimerRef = useRef<number | null>(null);
   const pendingFirstRef = useRef<OpeningMessage | null>(null);
@@ -1421,9 +1445,10 @@ function ThreadShellContent({
       closeExternalApps();
       return;
     }
-    handleCloseFilePreview();
+    cancelPreviewClose();
+    closePreview();
     openExternalApps();
-  }, [closeExternalApps, externalAppsVisible, handleCloseFilePreview, openExternalApps]);
+  }, [cancelPreviewClose, closeExternalApps, closePreview, externalAppsVisible, openExternalApps]);
 
   useEffect(() => {
     if (configuredApps.length === 0) {
@@ -1745,10 +1770,14 @@ function ThreadShellContent({
         type="button"
         variant="ghost"
         size="icon"
+        data-testid="external-apps-toggle"
         aria-label={t("externalAppsPanel.title")}
         aria-pressed={externalAppsVisible}
         onClick={toggleExternalApps}
-        className="host-no-drag h-8 w-8 shrink-0 rounded-control text-muted-foreground hover:text-foreground"
+        className={cn(
+          "host-no-drag h-8 w-8 shrink-0 rounded-control text-muted-foreground hover:text-foreground",
+          externalAppsVisible && "bg-foreground/[0.08] text-foreground dark:bg-white/[0.12]",
+        )}
       >
         <ExternalLink className="h-4 w-4" aria-hidden />
       </Button>

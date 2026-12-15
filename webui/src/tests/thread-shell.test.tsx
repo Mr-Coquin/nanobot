@@ -5036,4 +5036,108 @@ describe("ThreadShell", () => {
     expect(trigger).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("keeps the External apps panel full-height on the welcome view and reopens reliably after closing", async () => {
+    const client = makeClient();
+    const baseSettings = modelSettings("test-model", "deepseek");
+    let composerCollapsed = false;
+    const geometry = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains("thread-preview-layout")) {
+        return DOMRect.fromRect({ x: 0, y: 0, width: 1200, height: 900 });
+      }
+      if (this.classList.contains("thread-composer-surface")) {
+        if (composerCollapsed) return DOMRect.fromRect({ x: 0, y: 0, width: 600, height: 0 });
+        if (this.closest('[data-layout="hero"]')) return DOMRect.fromRect({ x: 200, y: 400, width: 600, height: 120 });
+        return DOMRect.fromRect({ x: 200, y: 800, width: 600, height: 80 });
+      }
+      return DOMRect.fromRect({ x: 0, y: 0, width: 0, height: 0 });
+    });
+    try {
+      render(wrap(client, <ThreadShell
+        session={null}
+        title="nanobot"
+        onToggleSidebar={() => {}}
+        settingsSnapshot={{
+          ...baseSettings,
+          external_apps: [{ id: "browser", name: "Browser", url: "https://dash.example.com" }],
+        }}
+      />));
+      const trigger = await screen.findByTestId("external-apps-toggle");
+      const host = document.querySelector(".thread-preview-layout") as HTMLElement;
+      expect(host).toBeTruthy();
+
+      // Opening on #/new (hero layout) must NOT shrink panel height via --sidebar-bottom-inset.
+      fireEvent.click(trigger);
+      expect(await screen.findByTestId("external-apps-panel")).toBeVisible();
+      expect(trigger).toHaveAttribute("aria-pressed", "true");
+      expect(host.style.getPropertyValue("--sidebar-bottom-inset")).toBe("");
+
+      // Closing via panel Close button and reopening (even with transient 0-height composer) works cleanly.
+      fireEvent.click(screen.getByRole("button", { name: "Close external apps" }));
+      await waitFor(() => expect(trigger).toHaveAttribute("aria-pressed", "false"));
+      expect(host.style.getPropertyValue("--sidebar-bottom-inset")).toBe("");
+
+      composerCollapsed = true;
+      fireEvent.click(trigger);
+      expect(await screen.findByTestId("external-apps-panel")).toBeVisible();
+      expect(trigger).toHaveAttribute("aria-pressed", "true");
+      expect(host.style.getPropertyValue("--sidebar-bottom-inset")).toBe("");
+
+      composerCollapsed = false;
+      fireEvent.click(screen.getByRole("button", { name: "Close external apps" }));
+      await waitFor(() => expect(trigger).toHaveAttribute("aria-pressed", "false"));
+      fireEvent.click(trigger);
+      expect(await screen.findByTestId("external-apps-panel")).toBeVisible();
+    } finally {
+      geometry.mockRestore();
+      await resetThreadSubtest();
+    }
+  });
+
+  it("opens External apps immediately when replacing an open file preview", async () => {
+    await preloadMarkdownText();
+    const client = makeClient();
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("websocket%3Aext-preview-switch/webui-thread")) {
+        return Promise.resolve(httpJson(transcriptFromSimpleMessages([
+          { role: "assistant", content: "See `reports/notes.md`" },
+        ])));
+      }
+      if (url.includes("probe=1")) return Promise.resolve(httpJson({ available: true }));
+      if (url.includes("/file-preview?")) {
+        return Promise.resolve(httpJson({
+          path: "/workspace/reports/notes.md",
+          display_path: "reports/notes.md",
+          project_path: "/workspace",
+          size: 7,
+          language: "markdown",
+          content: "# Notes",
+          truncated: false,
+        }));
+      }
+      return Promise.resolve({ ok: false, status: 404, json: async () => ({}) } as Response);
+    }));
+    const baseSettings = modelSettings("test-model", "deepseek");
+    render(wrap(client, <ThreadShell
+      session={session("ext-preview-switch")}
+      title="Switch preview"
+      onToggleSidebar={() => {}}
+      settingsSnapshot={{
+        ...baseSettings,
+        external_apps: [{ id: "browser", name: "Browser", url: "https://dash.example.com" }],
+      }}
+    />));
+    const fileRef = await screen.findByTestId("inline-file-path");
+    await waitFor(() => expect(fileRef).toHaveAttribute("role", "button"));
+    fireEvent.click(fileRef);
+    expect(await screen.findByTestId("preview-pane")).toBeInTheDocument();
+
+    const trigger = await screen.findByTestId("external-apps-toggle");
+    fireEvent.click(trigger);
+    expect(await screen.findByTestId("external-apps-panel")).toBeVisible();
+    expect(trigger).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByTestId("preview-pane")).not.toBeInTheDocument();
+    await resetThreadSubtest();
+  });
+
 });
