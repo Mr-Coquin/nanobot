@@ -10,6 +10,10 @@ import { FilePreviewAvailabilityProvider } from "@/components/FilePreviewAvailab
 import { LinkPreviewProvider } from "@/components/LinkPreview";
 import { FilePreviewPanel } from "@/components/FilePreviewPanel";
 import { PreviewPane } from "@/components/PreviewPane";
+import { ExternalAppsPanel } from "@/components/ExternalAppsPanel";
+import { ExternalLink } from "@/icons";
+import { Button } from "@/components/ui/button";
+import { HoverHint } from "@/components/ui/tooltip";
 import { FileActionsProvider } from "@/components/FileActions";
 import { createFilePreviewResource } from "@/lib/file-preview-resource";
 import { SessionHandleLabel } from "@/components/SessionHandleLabel";
@@ -78,6 +82,7 @@ import {
 import { McpCatalogContext, useMcpPresetCatalog } from "@/hooks/useMcpPresetCatalog";
 import { installedMcpPresetsFromPayload } from "@/lib/mcp-preset-events";
 import { getToolsCatalog } from "@/lib/tools-catalog-cache";
+import { externalAppsFromSettings } from "@/lib/external-apps";
 import type { StreamError } from "@/lib/nanobot-client";
 import { isLocalAttachment } from "../../../../packages/client-events/attachments";
 import type {
@@ -518,6 +523,10 @@ function ThreadShellContent({
     useFilePreviewState(previewSessionKey, filePreviewStore);
   const [contextSidebarOpen, setContextSidebarOpen] = useState(false);
   const [subagentSidebarOpen, setSubagentSidebarOpen] = useState(false);
+  const [externalAppsOpen, setExternalAppsOpen] = useState(false);
+  const [externalAppId, setExternalAppId] = useState<string | null>(null);
+  const [externalAppsStoredWidth, setExternalAppsStoredWidth] = useState(544);
+  const configuredApps = useMemo(() => externalAppsFromSettings(settings?.external_apps), [settings]);
   const [subagentDismissToken, setSubagentDismissToken] = useState(0);
   useLayoutEffect(() => {
     if (multiplePanes || !previewSessionKey) setContextSidebarOpen(false);
@@ -530,7 +539,12 @@ function ThreadShellContent({
   const visiblePreview = filePreviewClosing ? closingPreview.state : previewState;
   const activePreview = (contextSidebarOpen || subagentSidebarOpen) ? undefined : visiblePreview.tabs.find((tab) => tab.id === visiblePreview.activeId);
   const previewOpen = Boolean(activePreview);
-  const sidebarOpen = previewOpen || contextSidebarOpen || subagentSidebarOpen;
+  const externalAppsVisible = externalAppsOpen
+    && configuredApps.length > 0
+    && !previewOpen
+    && !contextSidebarOpen
+    && !subagentSidebarOpen;
+  const sidebarOpen = previewOpen || contextSidebarOpen || subagentSidebarOpen || externalAppsVisible;
   const [localComposerHost, setLocalComposerHost] = useState<HTMLDivElement | null>(null);
   const [composerMount] = useState(() => document.createElement("div"));
   const inlineComposer = composerPortalTarget === undefined || (!multiplePanes && sidebarOpen && composerActive);
@@ -570,6 +584,14 @@ function ThreadShellContent({
   const shellRef = useRef<HTMLElement | null>(null);
   const { width: filePreviewWidth, panelRef: previewPanelRef, startResize: handleFilePreviewResizeStart, cancelResize: cancelPreviewResize } = useFilePreviewResize(
     shellRef, previewOpen, previewState.width, setFilePreviewWidth,
+  );
+  const {
+    width: externalAppsPanelWidth,
+    panelRef: externalAppsPanelRef,
+    startResize: handleExternalAppsResizeStart,
+    cancelResize: cancelExternalAppsResize,
+  } = useFilePreviewResize(
+    shellRef, externalAppsVisible, externalAppsStoredWidth, setExternalAppsStoredWidth,
   );
   const [conversationElement, setConversationElement] = useState<HTMLDivElement | null>(null);
   const [composerSurface, setComposerSurface] = useState<HTMLDivElement | null>(null);
@@ -1371,26 +1393,66 @@ function ThreadShellContent({
     setContextSidebarOpen(false);
     setSubagentSidebarOpen(false);
     setSubagentDismissToken((token) => token + 1);
+    cancelExternalAppsResize();
+    setExternalAppsOpen(false);
     cancelPreviewClose();
     openFile(path);
-  }, [cancelPreviewClose, openFile]);
+  }, [cancelExternalAppsResize, cancelPreviewClose, openFile]);
+
+  const closeExternalApps = useCallback(() => {
+    cancelExternalAppsResize();
+    setExternalAppsOpen(false);
+  }, [cancelExternalAppsResize]);
+
+  const openExternalApps = useCallback(() => {
+    setContextSidebarOpen(false);
+    setSubagentSidebarOpen(false);
+    setSubagentDismissToken((token) => token + 1);
+    setExternalAppId((current) => (
+      current && configuredApps.some((app) => app.id === current)
+        ? current
+        : configuredApps[0]?.id ?? null
+    ));
+    setExternalAppsOpen(true);
+  }, [configuredApps]);
+
+  const toggleExternalApps = useCallback(() => {
+    if (externalAppsVisible) {
+      closeExternalApps();
+      return;
+    }
+    handleCloseFilePreview();
+    openExternalApps();
+  }, [closeExternalApps, externalAppsVisible, handleCloseFilePreview, openExternalApps]);
+
+  useEffect(() => {
+    if (configuredApps.length === 0) {
+      cancelExternalAppsResize();
+      setExternalAppsOpen(false);
+      setExternalAppId(null);
+    }
+  }, [cancelExternalAppsResize, configuredApps.length]);
 
   const handleContextSidebarOpenChange = useCallback((open: boolean) => {
     if (open) {
       cancelPreviewClose(); closePreview();
+      cancelExternalAppsResize();
+      setExternalAppsOpen(false);
       setSubagentSidebarOpen(false);
       setSubagentDismissToken((token) => token + 1);
     }
     setContextSidebarOpen(open);
-  }, [cancelPreviewClose, closePreview]);
+  }, [cancelExternalAppsResize, cancelPreviewClose, closePreview]);
 
   const handleSubagentSidebarOpenChange = useCallback((open: boolean) => {
     if (open) {
       setContextSidebarOpen(false);
+      cancelExternalAppsResize();
+      setExternalAppsOpen(false);
       cancelPreviewClose(); closePreview();
     }
     setSubagentSidebarOpen(open);
-  }, [cancelPreviewClose, closePreview]);
+  }, [cancelExternalAppsResize, cancelPreviewClose, closePreview]);
 
   const handleClosePreviewTab = useCallback((id: string) => {
     if (previewState.tabs.length === 1) handleCloseFilePreview();
@@ -1677,6 +1739,21 @@ function ThreadShellContent({
       onJumpToPrompt={(promptId) => viewportRef.current?.jumpToUserPrompt(promptId)}
     />
   ) : undefined;
+  const externalAppsAction = configuredApps.length > 0 ? (
+    <HoverHint content={t("externalAppsPanel.title")} side="bottom">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label={t("externalAppsPanel.title")}
+        aria-pressed={externalAppsVisible}
+        onClick={toggleExternalApps}
+        className="host-no-drag h-8 w-8 shrink-0 rounded-control text-muted-foreground hover:text-foreground"
+      >
+        <ExternalLink className="h-4 w-4" aria-hidden />
+      </Button>
+    </HoverHint>
+  ) : undefined;
 
   const actionsPortaled = actionsPortalTarget !== undefined;
   const goalPortaled = goalPortalTarget !== undefined;
@@ -1684,6 +1761,7 @@ function ThreadShellContent({
     <ThreadHeaderActions
       sessionInfoAction={sessionInfoAction}
       promptNavigatorAction={promptNavigatorAction}
+      externalAppsAction={externalAppsAction}
       actions={headerActions}
       temporaryChatEnabled={temporaryChatEnabled}
       temporaryChatDisabled={booting || turnActive}
@@ -1709,6 +1787,7 @@ function ThreadShellContent({
       minimal={!session && !loading}
       promptNavigatorAction={actionsPortaled ? undefined : promptNavigatorAction}
       sessionInfoAction={actionsPortaled ? undefined : sessionInfoAction}
+      externalAppsAction={actionsPortaled ? undefined : externalAppsAction}
       temporaryChatEnabled={temporaryChatEnabled}
       temporaryChatDisabled={booting || turnActive}
       onTemporaryChatEnabledChange={
@@ -1939,6 +2018,18 @@ function ThreadShellContent({
         </PreviewPane>
         </FileActionsProvider>
         </ToastProvider>
+      ) : null}
+      {configuredApps.length > 0 ? (
+        <ExternalAppsPanel
+          apps={configuredApps}
+          open={externalAppsVisible}
+          width={externalAppsPanelWidth}
+          activeId={externalAppId}
+          onSelect={setExternalAppId}
+          onClose={closeExternalApps}
+          panelRef={externalAppsPanelRef}
+          onResizeStart={handleExternalAppsResizeStart}
+        />
       ) : null}
     </section>
     </SubagentTasksProvider>

@@ -146,6 +146,19 @@ const STATIC_SETTING_ENTRIES: readonly StaticSettingEntry[] = [
     targetId: "",
   },
 
+  // External apps
+  {
+    id: "externalApps:section",
+    section: "externalApps",
+    labelKey: "settings.nav.externalApps",
+    helpKeys: [
+      "settings.externalApps.help",
+      "settings.externalApps.addApp",
+    ],
+    targetId: "",
+    requiresSettings: true,
+  },
+
   // Models & Providers
   {
     id: "models:presets",

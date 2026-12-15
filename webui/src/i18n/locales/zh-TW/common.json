@@ -326,6 +326,14 @@
     "closeTab": "關閉 {{name}}",
     "closeAll": "關閉預覽欄"
   },
+  "externalAppsPanel": {
+    "title": "External apps",
+    "reload": "Reload",
+    "openInNewTab": "Open in new tab",
+    "close": "Close external apps",
+    "embedHint": "If an app stays blank, its site blocks embedding. Use Open in new tab.",
+    "invalidUrl": "This app's URL is not an http(s) link and cannot be embedded."
+  },
   "starPrompt": {
     "footerAction": "給 nanobot 一顆 Star",
     "title": "很高興，能幫上你的忙。",
@@ -783,7 +791,8 @@
       "mcp": "MCP",
       "apps": "應用程式",
       "automations": "任務",
-      "skills": "技能"
+      "skills": "技能",
+      "externalApps": "External apps"
     },
     "sections": {
       "interface": "介面",
@@ -1401,6 +1410,21 @@
       "searchPluginSkills": "搜尋技能",
       "noMatchingPluginSkills": "找不到符合的技能",
       "viewAllSkills": "查看全部"
+    },
+    "externalApps": {
+      "help": "Pin up to 20 web apps here to open them next to your chat.",
+      "empty": "No external apps yet.",
+      "addApp": "Add app",
+      "name": "Name",
+      "namePlaceholder": "App name",
+      "url": "URL",
+      "urlPlaceholder": "https://example.com",
+      "nameRequired": "Enter a name.",
+      "nameTooLong": "Name must be at most 80 characters.",
+      "urlRequired": "Enter a URL.",
+      "urlInvalid": "Enter a valid http:// or https:// URL.",
+      "delete": "Delete {{name}}",
+      "limitReached": "Up to 20 apps are supported."
     },
     "channels": {
       "loading": "正在載入通訊管道",

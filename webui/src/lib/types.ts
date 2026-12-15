@@ -620,6 +620,13 @@ export interface WebUIIngressLimits {
 }
 
 export type RuntimeSurface = "browser" | "native";
+
+export interface ExternalAppConfig {
+  id: string;
+  name: string;
+  url: string;
+}
+
 type SettingsApplyStatus =
   | "idle"
   | "pending"
@@ -1048,6 +1055,7 @@ export interface SettingsPayload extends RestartState {
     chat_apps_url: string;
     latest_url?: string;
   };
+  external_apps?: ExternalAppConfig[];
 }
 
 interface AppPackageRef {

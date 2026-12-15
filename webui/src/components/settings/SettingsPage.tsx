@@ -49,6 +49,7 @@ import {
   RestartRequiredNotice,
 } from "@/components/settings/shared/SettingsControls";
 import { AppsCatalogPage } from "@/components/settings/system/AppsSettings";
+import { ExternalAppsSettings } from "@/components/settings/system/ExternalAppsSettings";
 import {
   AutomationEditDialog,
   AutomationsSettings,
@@ -633,6 +634,14 @@ export function SettingsPage({
         return runtimeConfiguration("memory");
       case "advanced":
         return runtimeConfiguration("advanced");
+      case "externalApps":
+        return (
+          <ExternalAppsSettings
+            settings={settings}
+            client={client}
+            applyPayload={controller.applyPayload}
+          />
+        );
       default:
         return null;
     }

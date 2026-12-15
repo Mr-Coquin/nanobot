@@ -378,6 +378,7 @@ export function useSettingsController({
       featureCatalog.some((feature) => feature.name === "olostep" && feature.installed)));
 
   return {
+    applyPayload,
     modelState,
     modelActions,
     capabilityState,

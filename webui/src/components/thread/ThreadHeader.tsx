@@ -19,6 +19,7 @@ export interface ThreadHeaderActionsProps {
   actions?: ReactNode;
   promptNavigatorAction?: ReactNode;
   sessionInfoAction?: ReactNode;
+  externalAppsAction?: ReactNode;
   temporaryChatEnabled?: boolean;
   temporaryChatDisabled?: boolean;
   onTemporaryChatEnabledChange?: (enabled: boolean) => void;
@@ -28,6 +29,7 @@ export function ThreadHeaderActions({
   actions,
   promptNavigatorAction,
   sessionInfoAction,
+  externalAppsAction,
   temporaryChatEnabled = false,
   temporaryChatDisabled = false,
   onTemporaryChatEnabledChange,
@@ -38,6 +40,7 @@ export function ThreadHeaderActions({
     <>
       {sessionInfoAction}
       {promptNavigatorAction}
+      {externalAppsAction}
       {actions}
       {onTemporaryChatEnabledChange ? (
         <HoverHint content={t("temporaryChat.title")} side="bottom">
@@ -83,6 +86,7 @@ interface ThreadHeaderProps extends ThreadHeaderActionsProps {
   hideTitle?: boolean;
   minimal?: boolean;
   goal?: ReactNode;
+  externalAppsAction?: ReactNode;
 }
 
 export function ThreadHeader({
@@ -100,6 +104,7 @@ export function ThreadHeader({
   minimal = false,
   promptNavigatorAction,
   sessionInfoAction,
+  externalAppsAction,
   goal,
   temporaryChatEnabled = false,
   temporaryChatDisabled = false,
@@ -163,6 +168,7 @@ export function ThreadHeader({
         <ThreadHeaderActions
           sessionInfoAction={sessionInfoAction}
           promptNavigatorAction={promptNavigatorAction}
+          externalAppsAction={externalAppsAction}
           actions={actions}
           temporaryChatEnabled={temporaryChatEnabled}
           temporaryChatDisabled={temporaryChatDisabled}

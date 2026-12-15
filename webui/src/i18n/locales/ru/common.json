@@ -326,6 +326,14 @@
     "closeTab": "Закрыть {{name}}",
     "closeAll": "Закрыть панель предпросмотра"
   },
+  "externalAppsPanel": {
+    "title": "Внешние приложения",
+    "reload": "Обновить",
+    "openInNewTab": "Открыть в новой вкладке",
+    "close": "Закрыть внешние приложения",
+    "embedHint": "Если приложение не загружается, сайт запрещает встраивание. Откройте его в новой вкладке.",
+    "invalidUrl": "Ссылка этого приложения не является http(s)-адресом и не может быть встроена."
+  },
   "starPrompt": {
     "footerAction": "Поставить звезду nanobot на GitHub",
     "title": "Рады, что смогли помочь.",
@@ -783,7 +791,8 @@
       "apps": "Приложения",
       "automations": "Автоматизации",
       "skills": "Навыки",
-      "memory": "Память"
+      "memory": "Память",
+      "externalApps": "Внешние приложения"
     },
     "sections": {
       "interface": "Интерфейс",
@@ -1401,6 +1410,21 @@
       "searchPluginSkills": "Поиск навыков",
       "noMatchingPluginSkills": "Нет подходящих навыков",
       "viewAllSkills": "Показать все"
+    },
+    "externalApps": {
+      "help": "Закрепите до 20 веб-приложений, чтобы открывать их рядом с чатом.",
+      "empty": "Внешних приложений пока нет.",
+      "addApp": "Добавить приложение",
+      "name": "Название",
+      "namePlaceholder": "Название приложения",
+      "url": "URL",
+      "urlPlaceholder": "https://example.com",
+      "nameRequired": "Введите название.",
+      "nameTooLong": "Название не должно превышать 80 символов.",
+      "urlRequired": "Введите URL.",
+      "urlInvalid": "Введите корректный http:// или https:// URL.",
+      "delete": "Удалить {{name}}",
+      "limitReached": "Поддерживается не более 20 приложений."
     },
     "channels": {
       "loading": "Загрузка каналов",

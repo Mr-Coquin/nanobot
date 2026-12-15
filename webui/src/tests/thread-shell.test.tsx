@@ -4969,4 +4969,71 @@ describe("ThreadShell", () => {
     }
   });
 
+  it("shows the External apps trigger when configured and keeps the side slot mutually exclusive", async () => {
+    const client = makeClient();
+    const envelope = { chat_id: "ext-apps-chat", turn_id: "turn-1" };
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => Promise.resolve(
+      String(input).includes("websocket%3Aext-apps-chat/webui-thread")
+        ? httpJson({
+            schemaVersion: 3,
+            projection: "events",
+            active_turn_id: null,
+            has_pending_tool_calls: false,
+            events: [{ ...envelope, event: "user_message", text: "Hello", starts_turn: true, turn_seq: 0 }],
+          })
+        : { ok: false, status: 404, json: async () => ({}) },
+    )));
+
+    const baseSettings = modelSettings("test-model", "deepseek");
+    const view = render(wrap(client, <ThreadShell
+      session={session("ext-apps-chat")}
+      title="External apps thread"
+      onToggleSidebar={() => {}}
+      settingsSnapshot={baseSettings}
+    />));
+    await screen.findByText("Hello");
+    expect(screen.queryByRole("button", { name: "External apps" })).not.toBeInTheDocument();
+
+    view.rerender(wrap(client, <ThreadShell
+      session={session("ext-apps-chat")}
+      title="External apps thread"
+      onToggleSidebar={() => {}}
+      settingsSnapshot={{
+        ...baseSettings,
+        external_apps: [{ id: "grafana", name: "Grafana", url: "https://dash.example.com" }],
+      }}
+    />));
+    const trigger = await screen.findByRole("button", { name: "External apps" });
+    expect(trigger).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByTestId("external-apps-panel")).toBeVisible();
+    expect(screen.getByTitle("Grafana")).toHaveAttribute("src", "https://dash.example.com");
+
+    act(() => client._emitChat("ext-apps-chat", {
+      ...envelope,
+      event: "model_request",
+      request_id: "r1",
+      run_id: "run",
+      phase: "completed",
+      sequence: 1,
+      turn_seq: 1,
+      context_window_tokens: 1000,
+      usage: { prompt_tokens: 100, completion_tokens: 10, context_tokens: 100, request_count: 1 },
+      round_usages: [{ prompt_tokens: 100, completion_tokens: 10 }],
+      context_graph: { nodes: [{ path: "/first.md", name: "first.md", state: "loaded", tokens: 40 }], edges: [] },
+    }));
+    const usageTrigger = await screen.findByTestId("composer-context-usage");
+    fireEvent.click(usageTrigger);
+    await waitFor(() => expect(trigger).toHaveAttribute("aria-pressed", "false"));
+
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByTestId("external-apps-panel")).toBeVisible();
+
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-pressed", "false");
+  });
+
 });

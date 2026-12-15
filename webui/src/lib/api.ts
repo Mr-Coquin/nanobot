@@ -13,6 +13,7 @@ import type {
   SessionModelOptions,
   ContextGraph,
   CliAppsPayload,
+  ExternalAppConfig,
   FilePreviewPayload,
   FileReferenceMetadata,
   ImageGenerationSettingsUpdate,
@@ -1580,6 +1581,19 @@ export async function updateRuntimeConfigSettings(
   values: Record<string, import("@/lib/types").RuntimeConfigValue>,
 ): Promise<SettingsPayload> {
   return mutation<SettingsPayload>(transport, "settings.runtime_config.update", { values });
+}
+
+export async function updateExternalApps(
+  transport: WebUIMutationTransport,
+  apps: ExternalAppConfig[],
+): Promise<SettingsPayload> {
+  return mutation<SettingsPayload>(transport, "settings.external_apps.update", {
+    external_apps: apps.map((app) => ({
+      id: app.id.trim(),
+      name: app.name.trim(),
+      url: app.url.trim(),
+    })),
+  });
 }
 
 export async function checkSandboxSettings(
