@@ -211,6 +211,7 @@ class AgentDefaults(Base):
     max_tool_result_chars: int = 16_000
     langfuse_enabled: bool = True  # Allow tracing with the service's environment credentials.
     provider_retry_mode: Literal["standard", "persistent"] = "standard"
+    queue_mode: Literal["steer", "followup"] = "steer"
     tool_hint_max_length: int = Field(
         default=40,
         ge=20,

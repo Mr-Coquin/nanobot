@@ -1445,6 +1445,13 @@ class AgentLoop:
         if self._automation_turns.should_defer(msg):
             inbox.defer(msg)
             return None
+        if (
+            self.settings_store.current.queue_mode == "followup"
+            and msg.channel != "system"
+            and msg.is_user_input
+        ):
+            inbox.defer(msg)
+            return None
         if not self._can_inject_message(msg):
             return msg
         followup_id = await self.sessions.state.queue_followup(msg.session_key, msg)

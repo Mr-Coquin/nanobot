@@ -13,6 +13,7 @@ class SettingsSnapshot:
     max_tool_iterations: int
     max_tool_result_chars: int
     provider_retry_mode: str
+    queue_mode: str
     session_ttl_minutes: int
     tool_hint_max_length: int
     dream_model_preset: str | None
@@ -24,6 +25,7 @@ _FIELDS = {
     "agents.defaults.max_tool_iterations": "max_tool_iterations",
     "agents.defaults.max_tool_result_chars": "max_tool_result_chars",
     "agents.defaults.provider_retry_mode": "provider_retry_mode",
+    "agents.defaults.queue_mode": "queue_mode",
     "agents.defaults.session_ttl_minutes": "session_ttl_minutes",
     "agents.defaults.tool_hint_max_length": "tool_hint_max_length",
     "agents.defaults.dream.model_override": "dream_model_preset",
@@ -44,6 +46,7 @@ class SettingsStore:
             max_tool_iterations=settings.max_tool_iterations,
             max_tool_result_chars=settings.max_tool_result_chars,
             provider_retry_mode=settings.provider_retry_mode,
+            queue_mode=settings.queue_mode,
             session_ttl_minutes=settings.session_ttl_minutes,
             tool_hint_max_length=settings.tool_hint_max_length,
             dream_model_preset=settings.dream.model_override,
