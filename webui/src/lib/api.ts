@@ -16,6 +16,14 @@ import type {
   FilePreviewPayload,
   FileReferenceMetadata,
   ImageGenerationSettingsUpdate,
+  KanbanBoardAction,
+  KanbanBoardPayload,
+  KanbanCard,
+  KanbanCardAction,
+  KanbanCardCreatePayload,
+  KanbanCardStatus,
+  KanbanCardUpdatePayload,
+  KanbanTranscriptPayload,
   McpPresetAction,
   McpPresetsPayload,
   McpOAuthFlowPayload,
@@ -1593,4 +1601,78 @@ export function starPromptAction(
   action: "claim" | "dismiss",
 ): Promise<{ show: boolean }> {
   return mutation<{ show: boolean }>(transport, `star_prompt.${action}`);
+}
+
+export async function fetchKanbanCards(
+  token: string,
+  options: { status?: KanbanCardStatus; limit?: number; base?: string } = {},
+): Promise<KanbanBoardPayload> {
+  const params = new URLSearchParams();
+  if (options.status) params.set("status", options.status);
+  if (options.limit !== undefined) params.set("limit", String(options.limit));
+  const query = params.toString();
+  const base = options.base ?? "";
+  return request<KanbanBoardPayload>(`${base}/api/kanban/cards${query ? `?${query}` : ""}`, token);
+}
+
+export async function createKanbanCard(
+  token: string,
+  payload: KanbanCardCreatePayload,
+  base: string = "",
+): Promise<{ card: KanbanCard }> {
+  return request<{ card: KanbanCard }>(`${base}/api/kanban/cards`, token, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateKanbanCard(
+  token: string,
+  cardId: string,
+  payload: KanbanCardUpdatePayload,
+  base: string = "",
+): Promise<{ card: KanbanCard }> {
+  return request<{ card: KanbanCard }>(`${base}/api/kanban/cards/${encodeURIComponent(cardId)}`, token, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function actOnKanbanCard(
+  token: string,
+  cardId: string,
+  action: KanbanCardAction,
+  options: { note?: string; resume?: boolean } = {},
+  base: string = "",
+): Promise<{ card: KanbanCard }> {
+  return request<{ card: KanbanCard }>(`${base}/api/kanban/cards/${encodeURIComponent(cardId)}/action`, token, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, ...options }),
+  });
+}
+
+export async function actOnKanbanBoard(
+  token: string,
+  action: KanbanBoardAction,
+  base: string = "",
+): Promise<{ paused: boolean }> {
+  return request<{ paused: boolean }>(`${base}/api/kanban/board/action`, token, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action }),
+  });
+}
+
+export async function fetchKanbanCardTranscript(
+  token: string,
+  cardId: string,
+  base: string = "",
+): Promise<KanbanTranscriptPayload> {
+  return request<KanbanTranscriptPayload>(
+    `${base}/api/kanban/cards/${encodeURIComponent(cardId)}/transcript`,
+    token,
+  );
 }

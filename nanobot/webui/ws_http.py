@@ -103,6 +103,7 @@ from nanobot.webui.http_utils import (
     safe_host_header as _safe_host_header,
 )
 from nanobot.webui.ingress_policy import WebUIIngressPolicy
+from nanobot.webui.kanban_routes import WebUIKanbanRoutes
 from nanobot.webui.media_gateway import WebUIMediaGateway
 from nanobot.webui.mutation import MutationResult
 from nanobot.webui.recovery import RecoveryActionError
@@ -400,6 +401,7 @@ class GatewayHTTPHandler:
         skills_workspace_path: Path,
         disabled_skills: set[str] | None = None,
         automation_routes: WebUIAutomationRoutes,
+        kanban_routes: WebUIKanbanRoutes | None = None,
         channel_feature_action: Callable[..., Any] | None = None,
         channel_runtime_status: Callable[[], dict[str, Any]] | None = None,
         mcp_runtime_snapshot: Callable[[], MCPRuntimeSnapshot] | None = None,
@@ -442,6 +444,7 @@ class GatewayHTTPHandler:
         self.subagent_service = subagent_service
         self._skill_install_lock = asyncio.Lock()
         self.automation_routes = automation_routes
+        self.kanban_routes = kanban_routes or WebUIKanbanRoutes(log=log)
         self._log = log
         self._runtime_surface = runtime_surface
         self._channel_runtime_status = channel_runtime_status
@@ -610,6 +613,10 @@ class GatewayHTTPHandler:
             return response
 
         response = await self.automation_routes.dispatch_read(request, got, self.check_api_token)
+        if response is not None:
+            return response
+
+        response = await self.kanban_routes.dispatch_read(request, got, self.check_api_token)
         if response is not None:
             return response
 

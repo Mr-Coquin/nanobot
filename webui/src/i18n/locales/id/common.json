@@ -423,7 +423,8 @@
       "ariaLabel": "Ganti bahasa"
     },
     "apps": "Aplikasi",
-    "automations": "Otomasi"
+    "automations": "Otomasi",
+    "kanban": "Kanban"
   },
   "settings": {
     "timezoneNoMatches": "Tidak ada zona waktu yang cocok",
@@ -2675,5 +2676,107 @@
       "cancel": "Batal",
       "switchDirectory": "Ganti direktori"
     }
+  },
+  "kanban": {
+    "title": "Kanban Board",
+    "subtitle": "Track backlog, ready queue, running workers, and approvals.",
+    "refresh": "Refresh",
+    "newCard": "New card",
+    "loading": "Loading Kanban board...",
+    "loadFailed": "Could not load Kanban board.",
+    "createFailed": "Could not create card.",
+    "actionFailed": "Action failed.",
+    "disabledNotice": "Kanban board is disabled in configuration (agents.defaults.kanban.enabled).",
+    "emptyColumn": "No cards",
+    "approvalNotePlaceholder": "Optional approval or rejection note",
+    "attempts": "Attempts: {{count}}/{{max}}",
+    "attemptsTooltip": "Worker attempts used / max attempts",
+    "dependsOnTooltip": "Waits for {{id}}",
+    "subtasksTooltip": "Subtasks: {{count}}",
+    "openDetails": "Open details",
+    "blockedByDependencies": "Waiting for upstream dependencies to finish",
+    "waitingFor": "Waiting: {{deps}}",
+    "decomposeStarted": "Decomposition task {{id}} queued. Subtasks will appear in Backlog shortly.",
+    "dragBlockedError": "Cannot start {{id}}: waiting for {{deps}} to finish first.",
+    "board": {
+      "pause": "Pause dispatcher",
+      "resume": "Resume dispatcher",
+      "pausedNotice": "Dispatcher is paused: cards in Ready will wait until you resume."
+    },
+    "columns": {
+      "todo": "Backlog",
+      "ready": "Ready",
+      "inProgress": "In Progress",
+      "waitingApproval": "Waiting Approval",
+      "doneFailed": "Done / Failed"
+    },
+    "status": {
+      "todo": "Backlog",
+      "ready": "Ready",
+      "in_progress": "In Progress",
+      "waiting_approval": "Waiting Approval",
+      "done": "Done",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "form": {
+      "createTitle": "New Kanban card",
+      "subtaskTitle": "New subtask",
+      "title": "Title",
+      "titlePlaceholder": "What needs to be done?",
+      "priority": "Priority",
+      "startMode": "Initial queue",
+      "startModeTodo": "Save to Backlog",
+      "startModeReady": "Queue in Ready now",
+      "subtaskOf": "Subtask of {{id}}: {{title}}",
+      "description": "Description",
+      "descriptionPlaceholder": "Details, acceptance criteria, or context",
+      "resources": "Exclusive resources (comma-separated)",
+      "dependsOn": "Depends on card IDs (comma-separated)",
+      "create": "Create card"
+    },
+    "detail": {
+      "edit": "Edit card",
+      "close": "Close",
+      "save": "Save changes",
+      "parentBreadcrumb": "Parent: {{id}}",
+      "tabs": {
+        "overview": "Overview",
+        "log": "Worker log"
+      },
+      "logLoading": "Loading worker transcript...",
+      "logEmpty": "No messages recorded yet for this worker session.",
+      "description": "Description",
+      "noDescription": "No description.",
+      "result": "Result",
+      "copy": "Copy",
+      "copied": "Copied",
+      "noResultHint": "No text summary stored on this card. Open the Worker log tab to view the full transcript.",
+      "pendingResult": "No result yet.",
+      "artifacts": "Artifacts",
+      "approvalNote": "Approval note",
+      "error": "Error",
+      "subtasksTitle": "Subtasks",
+      "subtasksProgress": "{{done}}/{{total}} done",
+      "waitsFor": "Waits for (before start)",
+      "unlocksAfter": "Starts automatically after this",
+      "sessionKey": "Session",
+      "updatedAt": "Updated"
+    },
+    "actions": {
+      "approve": "Approve & resume",
+      "approveFinish": "Approve & finish",
+      "reject": "Reject",
+      "cancel": "Cancel",
+      "start": "Start",
+      "moveToBacklog": "Backlog",
+      "retry": "Retry",
+      "decompose": "Decompose",
+      "addSubtask": "Subtask",
+      "openLog": "Log"
+    },
+    "decomposing": "Splitting into subtasks...",
+    "decomposingShort": "Splitting...",
+    "newBadge": "New"
   }
 }

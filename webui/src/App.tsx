@@ -127,6 +127,10 @@ const MissionControlView = lazy(async () => {
   const module = await loadMissionControlView();
   return { default: module.MissionControlView };
 });
+const KanbanView = lazy(async () => {
+  const module = await import("@/components/kanban/KanbanView");
+  return { default: module.KanbanView };
+});
 const LanguageSwitcher = lazy(async () => {
   const module = await import("@/components/LanguageSwitcher");
   return { default: module.LanguageSwitcher };
@@ -1603,6 +1607,11 @@ function Shell({
     navigate({ view: "automations", activeKey, settingsSection: "automations" });
   }, [activeKey, navigate]);
 
+  const onOpenKanban = useCallback(() => {
+    setSessionSearchOpen(false);
+    navigate({ view: "kanban", activeKey, settingsSection: "overview" });
+  }, [activeKey, navigate]);
+
   const onBackToChat = useCallback(() => {
     const nextKey = (() => {
       if (!activeKey) return null;
@@ -2086,6 +2095,12 @@ function Shell({
       });
       return;
     }
+    if (view === "kanban") {
+      document.title = t("app.documentTitle.chat", {
+        title: t("sidebar.kanban", { defaultValue: "Kanban" }),
+      });
+      return;
+    }
     if (view === "remote") {
       document.title = t("app.documentTitle.chat", { title: t("remote.title") });
       return;
@@ -2226,6 +2241,7 @@ function Shell({
           onOpenSkills={() => (!managingConnections && view === "apps" && settingsInitialSection === "skills" ? onBackToChat() : onOpenSettings("skills"))}
           onOpenChannels={() => (!managingConnections && view === "apps" && settingsInitialSection === "channels" ? onBackToChat() : onOpenSettings("channels"))}
           onOpenAutomations={() => (!managingConnections && view === "automations" ? onBackToChat() : onOpenAutomations())}
+          onOpenKanban={() => (!managingConnections && view === "kanban" ? onBackToChat() : onOpenKanban())}
           onOpenSettings={() => (!managingConnections && view === "settings" ? onBackToChat() : onOpenSettings())}
           onOpenUpdates={() => onOpenSettings("about")}
           onSettingsIntent={onSettingsIntent}
@@ -2497,7 +2513,9 @@ function Shell({
                   {view === "remote" ? <LazyRemoteConnectionsPage
                     hostChromeInset={showHostChrome}
                     onBackToChat={onBackToChat}
-                  /> : <Suspense fallback={<StartupShell embedded />}>
+                  /> : view === "kanban" ? <Suspense fallback={<StartupShell embedded surface="kanban" />}>
+                    <KanbanView getToken={getToken} onOpenSession={(key) => onSelectChat(key)} />
+                  </Suspense> : <Suspense fallback={<StartupShell embedded />}>
                     <SettingsView
                       registerExitGuard={registerSettingsExitGuard}
                       themePreference={themePreference}

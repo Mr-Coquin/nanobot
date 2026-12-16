@@ -16,7 +16,9 @@ from nanobot.config.paths import get_media_dir
 from nanobot.webui.automation_routes import WebUIAutomationRoutes
 from nanobot.webui.gateway_endpoint import WebUIGatewayEndpoint
 from nanobot.webui.gateway_tokens import GatewayTokenStore
+from nanobot.webui.http_utils import bearer_token, trusted_proxy_peer
 from nanobot.webui.ingress_policy import DEFAULT_WEBUI_INGRESS_POLICY, WebUIIngressPolicy
+from nanobot.webui.kanban_routes import WebUIKanbanRoutes
 from nanobot.webui.link_preview import LINK_PREVIEW_PATH, LinkPreviewHTTP
 from nanobot.webui.media_gateway import WebUIMediaGateway
 from nanobot.webui.session_projection import WebUISessionProjection
@@ -34,6 +36,7 @@ if TYPE_CHECKING:
     from nanobot.bus.queue import MessageBus
     from nanobot.channels.websocket.runtime import WebSocketConfig
     from nanobot.cron.service import CronService
+    from nanobot.kanban.store import KanbanStore
     from nanobot.session.automation_spec import PendingAutomationLookup
     from nanobot.session.manager import SessionManager
     from nanobot.triggers.local_store import LocalTriggerStore
@@ -64,6 +67,7 @@ class GatewayServices:
     cron_service: CronService | None
     local_trigger_store: LocalTriggerStore | None
     pending_automations_for_session: PendingAutomationLookup | None
+    kanban_routes: WebUIKanbanRoutes
     subagent_service: SubagentService | None = None
     enqueue_if_idle: EnqueueIfIdle | None = None
 
@@ -72,6 +76,14 @@ class GatewayServices:
             return await self.session_search.handle(request)
         if request.raw_path == LINK_PREVIEW_PATH:
             return await self.link_previews.handle(request)
+        if request.path.startswith("/api/kanban/"):
+            return await self.kanban_routes.handle_body(
+                request,
+                authorize=lambda req: (
+                    self.tokens.valid_api_token(bearer_token(req.headers))
+                    or trusted_proxy_peer(req.remote, req.headers, self.http.config)
+                ),
+            )
         return await self.uploads.handle(request)
 
 
@@ -105,6 +117,8 @@ def build_gateway_services(
     discard_session: Callable[[str], Awaitable[None]] | None = None,
     subagent_service: SubagentService | None = None,
     enqueue_if_idle: EnqueueIfIdle | None = None,
+    kanban_store: KanbanStore | None = None,
+    kanban_wake: Callable[[], None] | None = None,
     logger: Any = default_logger,
 ) -> GatewayServices:
     settings = WebUISettingsServices.create(
@@ -153,6 +167,12 @@ def build_gateway_services(
         logger=logger,
     )
     session_projection = WebUISessionProjection(session_manager, log=logger)
+    kanban_routes = WebUIKanbanRoutes(
+        store=kanban_store,
+        wake=kanban_wake,
+        session_manager=session_manager,
+        log=logger,
+    )
     http = GatewayHTTPHandler(
         config=config,
         session_manager=session_manager,
@@ -177,6 +197,7 @@ def build_gateway_services(
             channel_runtime_status=channel_runtime_status,
             log=logger,
         ),
+        kanban_routes=kanban_routes,
         channel_feature_action=channel_feature_action,
         channel_runtime_status=channel_runtime_status,
         mcp_runtime_snapshot=mcp_runtime_snapshot,
@@ -209,6 +230,7 @@ def build_gateway_services(
         cron_service=cron_service,
         local_trigger_store=local_trigger_store,
         pending_automations_for_session=pending_automations_for_session,
+        kanban_routes=kanban_routes,
         subagent_service=subagent_service,
         enqueue_if_idle=enqueue_if_idle,
     )

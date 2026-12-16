@@ -1865,3 +1865,94 @@ export type Outbound =
        * generic websocket protocol for other clients. */
       webui?: true;
     };
+
+export type KanbanCardStatus =
+  | "todo"
+  | "ready"
+  | "in_progress"
+  | "waiting_approval"
+  | "done"
+  | "failed"
+  | "cancelled";
+
+export interface KanbanCard {
+  id: string;
+  title: string;
+  description: string;
+  status: KanbanCardStatus;
+  priority: number;
+  parent_id: string | null;
+  depends_on: string[];
+  resources: string[];
+  notify_channel: string | null;
+  notify_chat_id: string | null;
+  notify_metadata: Record<string, unknown>;
+  session_key: string;
+  result_summary: string;
+  artifacts: string[];
+  error: string;
+  attempts: number;
+  max_attempts: number;
+  approval_note: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface KanbanBoardPayload {
+  enabled: boolean;
+  paused: boolean;
+  cards: KanbanCard[];
+  summary: Record<KanbanCardStatus, number>;
+}
+
+export interface KanbanCardCreatePayload {
+  title: string;
+  description?: string;
+  priority?: number;
+  parent_id?: string | null;
+  depends_on?: string[];
+  resources?: string[];
+  max_attempts?: number;
+  status?: "todo" | "ready";
+}
+
+export interface KanbanCardUpdatePayload {
+  title?: string;
+  description?: string;
+  priority?: number;
+  parent_id?: string | null;
+  depends_on?: string[];
+  resources?: string[];
+  artifacts?: string[];
+  status?: KanbanCardStatus;
+}
+
+export interface KanbanTranscriptToolCall {
+  name: string;
+  arguments: string;
+}
+
+export interface KanbanTranscriptMessage {
+  role: string;
+  content: string;
+  name?: string;
+  tool_calls?: KanbanTranscriptToolCall[];
+  timestamp?: string;
+}
+
+export interface KanbanTranscriptPayload {
+  card_id: string;
+  session_key: string;
+  messages: KanbanTranscriptMessage[];
+}
+
+export type KanbanCardAction =
+  | "approve"
+  | "reject"
+  | "cancel"
+  | "start"
+  | "pause"
+  | "retry"
+  | "decompose";
+
+export type KanbanBoardAction = "pause" | "resume";

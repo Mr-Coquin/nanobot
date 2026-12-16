@@ -42,7 +42,7 @@
 .startup-shell[data-startup-surface="channels"] .startup-catalog-action { flex-basis: 38px; height: 20px; margin-inline: 3px; }
 .startup-shell[data-startup-surface="channels"] .startup-catalog-copy .startup-block + .startup-block { display: none; }
 .startup-automation, .startup-settings, .startup-remote, .startup-settings-nav { display: none; }
-.startup-shell:is([data-startup-surface="automations"], [data-startup-surface="settings"], [data-startup-surface="remote"]) .startup-panel { display: none; }
+.startup-shell:is([data-startup-surface="automations"], [data-startup-surface="kanban"], [data-startup-surface="settings"], [data-startup-surface="remote"]) .startup-panel { display: none; }
 .startup-shell[data-startup-surface="automations"] .startup-automation { display: block; }
 .startup-automation-composer { display: flex; flex-direction: row; align-items: center; justify-content: space-between; height: 44px; margin-bottom: 50px; padding: 4px 6px; border: 1px solid var(--startup-fill); border-radius: 22px; }
 .startup-automation-composer > .startup-block { width: 45%; margin-inline-start: 38px; }
@@ -81,7 +81,7 @@
 .startup-shell:is([data-startup-surface="chat"], [data-startup-surface="overview"], [data-startup-surface="landing"]) .startup-scroll { display: none; }
 @media (min-width: 640px) {
   .startup-page { --startup-page-gutter: 1rem; padding-block: 32px; }
-  .startup-shell:is([data-startup-surface="apps"], [data-startup-surface="skills"], [data-startup-surface="channels"], [data-startup-surface="automations"]) .startup-scroll { scrollbar-gutter: stable both-edges; }
+  .startup-shell:is([data-startup-surface="apps"], [data-startup-surface="skills"], [data-startup-surface="channels"], [data-startup-surface="automations"], [data-startup-surface="kanban"]) .startup-scroll { scrollbar-gutter: stable both-edges; }
   .startup-shell[data-startup-surface="apps"] .startup-catalog-frame { padding-inline: 16px; }
   .startup-shell[data-startup-surface="skills"] .startup-catalog { padding-inline: 16px; }
   .startup-shell[data-startup-surface="skills"] .startup-catalog-action { display: block; flex-basis: 80px; height: 12px; margin-left: 12px; }

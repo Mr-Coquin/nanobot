@@ -474,5 +474,33 @@
     "id": "Atur kapan Heartbeat mengirim notifikasi.",
     "he": "קביעה מתי Heartbeat ישלח התראות.",
     "ru": "Настроить условия, при которых heartbeat-проверка отправляет уведомления."
+  },
+  "palette.kanban.title": {
+    "en": "Kanban board",
+    "zh-CN": "看板任务",
+    "zh-TW": "看板工作",
+    "fr": "Tableau Kanban",
+    "ja": "カンバンボード",
+    "ko": "칸반 보드",
+    "es": "Tablero Kanban",
+    "pt-BR": "Quadro Kanban",
+    "vi": "Bảng Kanban",
+    "id": "Papan Kanban",
+    "he": "לוח קנבן",
+    "ru": "Канбан-доска"
+  },
+  "palette.kanban.description": {
+    "en": "View and manage Kanban tasks.",
+    "zh-CN": "查看并管理看板任务。",
+    "zh-TW": "檢視並管理看板工作。",
+    "fr": "Afficher et gérer les tâches Kanban.",
+    "ja": "カンバンのタスクを表示して管理します。",
+    "ko": "칸반 작업을 보고 관리합니다.",
+    "es": "Ver y gestionar tareas Kanban.",
+    "pt-BR": "Visualizar e gerenciar tarefas Kanban.",
+    "vi": "Xem và quản lý công việc Kanban.",
+    "id": "Lihat dan kelola tugas Kanban.",
+    "he": "הצגה וניהול של משימות קנבן.",
+    "ru": "Просмотр и управление задачами канбан-доски."
   }
 }

@@ -7,12 +7,14 @@ from nanobot.command.builtin import build_help_text as build_registered_help_tex
 from nanobot.command.router import CommandRouter, normalize_command_text
 from nanobot.command.spec import BuiltinCommandSpec
 from nanobot.goal.command import register_goal_command
+from nanobot.kanban.command import register_kanban_command
 
 
 def register_builtin_commands(router: CommandRouter) -> None:
     """Register the standard application commands."""
     register_core_commands(router)
     register_goal_command(router)
+    register_kanban_command(router)
 
 
 def _builtin_specs() -> tuple[BuiltinCommandSpec, ...]:

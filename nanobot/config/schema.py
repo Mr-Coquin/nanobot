@@ -98,6 +98,15 @@ class DreamConfig(Base):
         return f"every {hours}h"
 
 
+class KanbanConfig(Base):
+    """SQLite Kanban board and background dispatcher configuration."""
+
+    enabled: bool = False
+    max_concurrent_workers: int = Field(default=1, ge=1, le=8)
+    poll_interval_seconds: float = Field(default=2.0, ge=0.5, le=60.0)
+    record_to_dream: bool = True
+
+
 class ProviderAPIConfig(Base):
     """Connection API defaults and custom endpoints' accepted request APIs."""
 
@@ -236,6 +245,7 @@ class AgentDefaults(Base):
         ge=0,
     )
     dream: DreamConfig = Field(default_factory=DreamConfig)
+    kanban: KanbanConfig = Field(default_factory=KanbanConfig)
 
     @model_validator(mode="before")
     @classmethod

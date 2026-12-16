@@ -78,6 +78,7 @@ class AutoCompact:
             if (
                 not key
                 or is_dream_session(key)
+                or key.startswith("kanban:")
                 or key in self._archiving
             ):
                 continue

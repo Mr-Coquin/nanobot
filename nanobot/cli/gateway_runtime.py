@@ -621,6 +621,38 @@ def _run_claimed_gateway(
 
     from nanobot.goal.assembly import install_goal
 
+    kanban_cfg = config.agents.defaults.kanban
+    kanban_store = None
+    kanban_dispatcher: Any = None
+    if kanban_cfg.enabled:
+        from nanobot.kanban.store import KanbanStore
+
+        kanban_store = KanbanStore.for_workspace(config.workspace_path)
+
+    def _wake_kanban() -> None:
+        if kanban_dispatcher is not None:
+            kanban_dispatcher.wake()
+
+    def _gateway_builtin_assembly(
+        sessions: SessionManager,
+        assembly_bus: MessageBus,
+        assembly_tools: ToolRegistry,
+        commands: Any,
+    ) -> Any:
+        policy = install_goal(sessions, assembly_bus, assembly_tools, commands)
+        if kanban_store is not None:
+            from nanobot.kanban.assembly import install_kanban
+
+            install_kanban(
+                sessions,
+                assembly_bus,
+                assembly_tools,
+                commands,
+                kanban_store,
+                on_wake=_wake_kanban,
+            )
+        return policy
+
     agent = AgentLoop.from_config(
         config, bus,
         provider=provider_snapshot,
@@ -635,7 +667,7 @@ def _run_claimed_gateway(
         tool_registry=tools,
         context_builder=build_context_builder(config),
         recovery_admission=recovery,
-        builtin_assembly=install_goal,
+        builtin_assembly=_gateway_builtin_assembly if kanban_store is not None else install_goal,
     )
 
     webui_turn_coordinator = WebuiTurnCoordinator(
@@ -815,8 +847,67 @@ def _run_claimed_gateway(
         webui_discard_session=agent.discard_session,
         webui_subagent_service=getattr(agent, "subagents", None),
         enqueue_if_idle=agent.enqueue_if_idle,
+        kanban_store=kanban_store,
+        kanban_wake=_wake_kanban if kanban_store is not None else None,
         config_path=Path(config_path),
     )
+
+    if kanban_store is not None:
+        from nanobot.kanban.dispatcher import KanbanDispatcher
+        from nanobot.kanban.models import KanbanCard
+
+        async def _run_kanban_card(card: KanbanCard) -> str:
+            parts = [f"Kanban task {card.id}: {card.title}"]
+            if card.description:
+                parts.append(f"Description:\n{card.description}")
+            if card.depends_on:
+                parent_lines: list[str] = []
+                for dep_id in card.depends_on:
+                    dep_card = kanban_store.get_card(dep_id)
+                    if dep_card is not None and dep_card.result_summary.strip():
+                        parent_lines.append(
+                            f"- {dep_card.id} ({dep_card.title}): {dep_card.result_summary.strip()[:1500]}"
+                        )
+                if parent_lines:
+                    parts.append("Parent task results:\n" + "\n".join(parent_lines))
+            if card.resources:
+                parts.append(f"Exclusive resources: {', '.join(card.resources)}")
+            if card.approval_note:
+                parts.append(f"Approval note:\n{card.approval_note}")
+            parts.append(
+                "Complete this task using your available tools and return your final answer "
+                "directly (do not call `kanban` with `action='update', status='done'` — the "
+                "dispatcher marks the card done and saves your response automatically). If "
+                "human approval is needed before an irreversible action, call `kanban` with "
+                f"action='request_approval' and card_id='{card.id}', then summarize what needs approval."
+            )
+            resp = await agent.process_direct(
+                "\n\n".join(parts),
+                session_key=card.session_key,
+                channel="cli",
+                chat_id=card.id,
+                sender_id="kanban",
+                ephemeral=False,
+            )
+            return resp.content if resp else ""
+
+        async def _publish_kanban_outbound(msg: OutboundMessage) -> None:
+            await deliver_to_channel(msg, record=True)
+
+        def _record_kanban_history(entry: str, session_key: str) -> None:
+            agent.context.memory.append_history(entry, session_key=session_key)
+
+        kanban_dispatcher = KanbanDispatcher(
+            kanban_store,
+            _run_kanban_card,
+            _publish_kanban_outbound,
+            record_history=_record_kanban_history,
+            admission=bus.admission,
+            max_concurrent_workers=kanban_cfg.max_concurrent_workers,
+            poll_interval=kanban_cfg.poll_interval_seconds,
+            is_channel_enabled=lambda name: channels.get_channel(name) is not None,
+            record_to_dream=kanban_cfg.record_to_dream,
+        )
 
     async def _config_file_changed() -> None:
         agent.invalidate_runtime_config()
@@ -1075,6 +1166,11 @@ def _run_claimed_gateway(
                     name="nanobot-gateway-client-monitor",
                 ),
             ])
+            if kanban_dispatcher is not None:
+                tasks.append(asyncio.create_task(
+                    kanban_dispatcher.run(),
+                    name="nanobot-kanban-dispatcher",
+                ))
             if update_startup is not None:
                 async def activate(startup: "GatewayStartup") -> None:
                     await startup.wait_for_activation(health_identity)
@@ -1142,6 +1238,8 @@ def _run_claimed_gateway(
                     with suppress(asyncio.CancelledError):
                         await shutdown_task
                 cron.stop()
+                if kanban_dispatcher is not None:
+                    kanban_dispatcher.stop()
                 # A gateway exit interrupts ownership of active turns; it is
                 # not the same as the user stopping a turn.  Keep checkpoints
                 # so the next gateway can offer an explicit Continue action.

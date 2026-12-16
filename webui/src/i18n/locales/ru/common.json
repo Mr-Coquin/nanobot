@@ -423,7 +423,8 @@
       "ariaLabel": "Изменить язык"
     },
     "apps": "Приложения",
-    "automations": "Автоматизации"
+    "automations": "Автоматизации",
+    "kanban": "Канбан"
   },
   "settings": {
     "timezoneNoMatches": "Подходящие часовые пояса не найдены",
@@ -2695,5 +2696,107 @@
       "cancel": "Отмена",
       "switchDirectory": "Сменить каталог"
     }
+  },
+  "kanban": {
+    "title": "Канбан-доска",
+    "subtitle": "Управление бэклогом, очередью запуска, воркерами и согласованиями.",
+    "refresh": "Обновить",
+    "newCard": "Новая карточка",
+    "loading": "Загрузка канбан-доски...",
+    "loadFailed": "Не удалось загрузить канбан-доску.",
+    "createFailed": "Не удалось создать карточку.",
+    "actionFailed": "Не удалось выполнить действие.",
+    "disabledNotice": "Канбан-доска отключена в конфигурации (agents.defaults.kanban.enabled).",
+    "emptyColumn": "Нет карточек",
+    "approvalNotePlaceholder": "Комментарий к одобрению или отклонению (необязательно)",
+    "attempts": "Попытки: {{count}}/{{max}}",
+    "attemptsTooltip": "Использовано попыток воркера / максимум",
+    "dependsOnTooltip": "Ждёт завершения {{id}}",
+    "subtasksTooltip": "Подзадач: {{count}}",
+    "openDetails": "Открыть детали",
+    "blockedByDependencies": "Ожидает завершения предыдущих задач",
+    "waitingFor": "Ждёт: {{deps}}",
+    "decomposeStarted": "Задача {{id}} на разбиение поставлена в очередь. Подзадачи скоро появятся в Бэклоге.",
+    "dragBlockedError": "Нельзя запустить {{id}}: сначала должны завершиться {{deps}}.",
+    "board": {
+      "pause": "Пауза диспетчера",
+      "resume": "Запустить диспетчер",
+      "pausedNotice": "Диспетчер на паузе: карточки из колонки «Готово к запуску» ждут возобновления."
+    },
+    "columns": {
+      "todo": "Бэклог",
+      "ready": "Готово к запуску",
+      "inProgress": "В работе",
+      "waitingApproval": "На проверке",
+      "doneFailed": "Готово / Ошибка"
+    },
+    "status": {
+      "todo": "В бэклоге",
+      "ready": "Готово к запуску",
+      "in_progress": "В работе",
+      "waiting_approval": "На проверке",
+      "done": "Готово",
+      "failed": "Ошибка",
+      "cancelled": "Отменено"
+    },
+    "form": {
+      "createTitle": "Новая карточка",
+      "subtaskTitle": "Новая подзадача",
+      "title": "Название",
+      "titlePlaceholder": "Что нужно сделать?",
+      "priority": "Приоритет",
+      "startMode": "Куда поместить",
+      "startModeTodo": "В бэклог",
+      "startModeReady": "Запустить сразу",
+      "subtaskOf": "Подзадача для {{id}}: {{title}}",
+      "description": "Описание",
+      "descriptionPlaceholder": "Подробности, критерии готовности или контекст",
+      "resources": "Эксклюзивные ресурсы (через запятую)",
+      "dependsOn": "Зависимости от ID карточек (через запятую)",
+      "create": "Создать карточку"
+    },
+    "detail": {
+      "edit": "Редактировать",
+      "close": "Закрыть",
+      "save": "Сохранить",
+      "parentBreadcrumb": "Родитель: {{id}}",
+      "tabs": {
+        "overview": "Обзор",
+        "log": "Лог воркера"
+      },
+      "logLoading": "Загрузка лога воркера...",
+      "logEmpty": "Для этой сессии воркера пока нет сохранённых сообщений.",
+      "description": "Описание",
+      "noDescription": "Описание отсутствует.",
+      "result": "Результат",
+      "copy": "Копировать",
+      "copied": "Скопировано",
+      "noResultHint": "Текстовая сводка не сохранена. Перейдите на вкладку «Лог воркера», чтобы увидеть весь ответ и вызовы инструментов.",
+      "pendingResult": "Результата пока нет.",
+      "artifacts": "Артефакты",
+      "approvalNote": "Комментарий согласования",
+      "error": "Ошибка",
+      "subtasksTitle": "Подзадачи",
+      "subtasksProgress": "{{done}}/{{total}} готово",
+      "waitsFor": "Ждёт (перед запуском)",
+      "unlocksAfter": "Запустится автоматически после",
+      "sessionKey": "Сессия",
+      "updatedAt": "Обновлено"
+    },
+    "actions": {
+      "approve": "Одобрить и продолжить",
+      "approveFinish": "Одобрить и завершить",
+      "reject": "Отклонить",
+      "cancel": "Отменить",
+      "start": "Запустить",
+      "moveToBacklog": "В бэклог",
+      "retry": "Повторить",
+      "decompose": "Разбить на подзадачи",
+      "addSubtask": "Подзадача",
+      "openLog": "Лог"
+    },
+    "decomposing": "Разбиваю на подзадачи...",
+    "decomposingShort": "Разбиваю...",
+    "newBadge": "Новая"
   }
 }

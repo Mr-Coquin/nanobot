@@ -625,15 +625,15 @@ class TelegramChannel(BaseChannel):
 
     _MENU_COMMANDS = (
         "start", "new", "compact", "stop", "restart", "status", "goal", "cancel_goal",
-        "trigger", "pairing", "model", "skill", "dream", "dream-log", "dream-restore",
-        "dream-prompt", "evaluator-prompt", "help",
+        "kanban", "trigger", "pairing", "model", "skill", "dream", "dream-log",
+        "dream-restore", "dream-prompt", "evaluator-prompt", "help",
     )
 
     # Regex for slash commands routed to AgentLoop via ``_forward_command``.
     # Telegram-safe aliases are normalized before reaching the core router.
     # Canonical hyphenated commands stay on a separate handler (below).
     TELEGRAM_BUS_SLASH_COMMAND_RE = re.compile(
-        rf"^/(?:new|compact|stop|restart|status|dream|goal|cancel_goal|trigger|pairing|model|skill"
+        rf"^/(?:new|compact|stop|restart|status|dream|goal|cancel_goal|kanban|trigger|pairing|model|skill"
         rf"|{_command_alternation(_TELEGRAM_COMMAND_ALIASES)}"
         rf"|{_command_alternation(_TELEGRAM_BUS_CANONICAL_COMMANDS)})(?:@\w+)?(?:\s+[\s\S]*)?$"
     )

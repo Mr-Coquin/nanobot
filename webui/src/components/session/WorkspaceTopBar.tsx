@@ -152,6 +152,7 @@ export interface WorkspaceTopBarProps {
   onOpenSkills?: () => void;
   onOpenChannels?: () => void;
   onOpenAutomations: () => void;
+  onOpenKanban?: () => void;
   onOpenSettings: () => void;
   onOpenUpdates?: () => void;
   onSettingsIntent?: () => void;
@@ -192,6 +193,7 @@ export function WorkspaceTopBar({
   onOpenSkills,
   onOpenChannels,
   onOpenAutomations,
+  onOpenKanban,
   onOpenSettings,
   onOpenUpdates,
   onSettingsIntent,
@@ -480,6 +482,7 @@ export function WorkspaceTopBar({
     { id: "skills", label: t("settings.nav.skills"), onClick: openSkills },
     { id: "channels", label: t("settings.nav.channels"), onClick: openChannels },
     { id: "automations", label: t("sidebar.automations"), onClick: onOpenAutomations },
+    ...(onOpenKanban ? [{ id: "kanban", label: t("sidebar.kanban"), onClick: onOpenKanban }] : []),
     ...(hostPicker || view === "remote" ? [{ id: "remote", label: t("remote.title"), onClick: view === "remote" ? undefined : hostPicker?.manage }] : []),
     { id: "settings", label: t("sidebar.settings"), onClick: onOpenSettings },
   ];
@@ -510,7 +513,7 @@ export function WorkspaceTopBar({
   const hideSessionDetailAtRest = showHoverSessionDetail && activeDialoguesPinned;
   const canDragTitlebar = hostChromeInset || (typeof window !== "undefined" && Boolean(window.webkit?.messageHandlers?.nanobotTitlebarDrag));
   const hasChatBreadcrumb = Boolean(inChat && (activeSession || activeTemporaryTitle));
-  const hasSurfaceBreadcrumb = view === "settings" || view === "apps" || view === "automations" || view === "remote";
+  const hasSurfaceBreadcrumb = view === "settings" || view === "apps" || view === "automations" || view === "kanban" || view === "remote";
   const showBackToChat = hasSurfaceBreadcrumb && Boolean(onBackToChat);
   useLiquidGlass(leftCapsuleRef, { rim: "along", refract: true });
   useLiquidGlass(backCapsuleRef, { rim: "along", refract: true, enabled: showBackToChat });
@@ -1063,6 +1066,19 @@ export function WorkspaceTopBar({
                   </kbd>
                 )}
               </DropdownMenuItem>
+              {onOpenKanban ? (
+                <DropdownMenuItem
+                  aria-current={currentSurfaceKey === "kanban" ? "page" : undefined}
+                  onSelect={onOpenKanban}
+                  className={cn(currentSurfaceKey === "kanban" && "font-medium text-foreground")}
+                >
+                  <Columns2 className="h-3.5 w-3.5" />
+                  <span className="min-w-0 flex-1 truncate">{t("sidebar.kanban")}</span>
+                  {currentSurfaceKey === "kanban" ? (
+                    <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  ) : null}
+                </DropdownMenuItem>
+              ) : null}
 
               <DropdownMenuSeparator />
 

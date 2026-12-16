@@ -57,6 +57,7 @@ if TYPE_CHECKING:
 
     from nanobot.agent.subagent import SubagentService
     from nanobot.cron.service import CronService
+    from nanobot.kanban.store import KanbanStore
     from nanobot.session.automation_spec import PendingAutomationLookup
     from nanobot.session.manager import SessionManager
     from nanobot.triggers.local_store import LocalTriggerStore
@@ -136,6 +137,8 @@ class ChannelManager:
         webui_discard_session: Callable[[str], Awaitable[None]] | None = None,
         webui_subagent_service: SubagentService | None = None,
         enqueue_if_idle: EnqueueIfIdle | None = None,
+        kanban_store: KanbanStore | None = None,
+        kanban_wake: Callable[[], None] | None = None,
         config_path: Path | None = None,
     ):
         if config_path is None:
@@ -167,6 +170,8 @@ class ChannelManager:
         self._webui_discard_session = webui_discard_session
         self._webui_subagent_service = webui_subagent_service
         self._enqueue_if_idle = enqueue_if_idle
+        self._kanban_store = kanban_store
+        self._kanban_wake = kanban_wake
         self.channels: dict[str, BaseChannel] = {}
         self._channel_owners: dict[str, str] = {}
         self._channel_runtime_specs: dict[str, tuple[str, str]] = {}
@@ -270,6 +275,8 @@ class ChannelManager:
                 discard_session=self._webui_discard_session,
                 subagent_service=self._webui_subagent_service,
                 enqueue_if_idle=self._enqueue_if_idle,
+                kanban_store=self._kanban_store,
+                kanban_wake=self._kanban_wake,
                 logger=logger,
             )
             kwargs["gateway"] = gateway
